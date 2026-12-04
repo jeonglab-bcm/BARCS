@@ -12,6 +12,7 @@ tools/evidence-graph/build.sh      # download STRING v12.5 + CEGv2 once (~600 MB
 tools/evidence-graph/build_areas.sh  # then: one pathway map per biology area, re-export the page (~7 min)
 cd tools/evidence-graph
 uv run python -m barcs_kg.tools get_gene_evidence gene=IL2RA
+uv run python -m barcs_kg.tools get_gene_statements gene=IL2RA curated_only=true
 sqlite3 build/barcs_kg.sqlite
 ```
 
@@ -59,6 +60,48 @@ the two screens' fitness loads, and 98.5% of reported edges had the sign that
 product predicts. Regressing on more fitness profiles lowered but did not remove
 this, so that view was replaced by the gene-level one.
 
+## Findings as nodes, and as sentences
+
+`statements.py` writes the evidence graph in statement form. A screen result
+is not one fact but several (this element, perturbed this way, in this
+contrast, moved guides this far at this FDR, and the paper did or did not name
+it), so each call is a **Finding** node and short edges tie it to the gene, the
+contrast and the paper's claim. The perturbation (KO, CRISPRi, CRISPRa) is a
+property of the contrast, not an edge type, so every modality shares one schema.
+
+| Node | One per |
+|---|---|
+| Publication, Series, Contrast | PMID, GEO series, primary contrast |
+| Phenotype | curated readout (80 contrasts) |
+| Gene | taxon and symbol (`gene:9606:IFNGR1`); no orthology folding |
+| Finding | element called at FDR < 0.10 in a primary contrast |
+| PaperClaim | gene a paper named, with its `claim_audit` status |
+
+Edges: Finding `perturbs` Gene, Finding `measured_in` Contrast, Contrast
+`part_of` Series `published_in` Publication, Contrast `has_readout` Phenotype,
+PaperClaim `made_in` Contrast and `about` Gene, Finding `supports` PaperClaim
+(the claimed gene is called; sign not compared, claims carry no direction), Gene
+`interacts_with` Gene (STRING physical ≥ 700). A screen observes gene →
+phenotype; a gene → pathway statement would be an inference from findings plus
+membership and is not written here.
+
+The same graph, three ways:
+
+- `build/statements/nodes.tsv`, `edges.tsv`: the graph, plain TSV (networkx,
+  Cytoscape, Neo4j import).
+- `build/statements/sentences.tsv` and the `statement` table: one sentence per
+  finding and per claim, in the spirit of CellGemma's serialized STRING triples,
+  e.g. *Knockout of IFNGR1 → higher CD25; read as: IFNGR1 represses IL2RA, in
+  CD25 level, T cells (high coverage) (GSE242880 …; BARCS estimate +0.24, FDR
+  0.0073).* With a curated readout the sentence says what the sign means; without
+  one it says which way the guides moved. From a readout's note only a reading of
+  the gene is kept; the paper's example groups ("Hippo pathway, e.g. NF2") are
+  dropped, since they are not about every hit. Readouts are unreviewed drafts.
+- `reports/barcs_findings.gmt`: Enrichr-style gene sets, one per eligible
+  primary contrast and direction, 5–500 genes, each species' own symbols.
+
+Counts are in `reports/statements_summary.json`.
+
 ## What is in the graph
 
 | Layer | Table | Source |
@@ -105,6 +148,7 @@ from it in the paper until every row used is checked.
 | `barcs_kg/string_db.py` | STRING v12.5 mapping and networks |
 | `barcs_kg/analyses.py` | gap analyses → `reports/*.tsv`, `reports/summary.json` |
 | `barcs_kg/pathways.py` | pathway map: STRING pairs hit together across papers, grouped into modules |
+| `barcs_kg/statements.py` | findings and paper claims as nodes; sentences; GMT gene sets |
 | `barcs_kg/unified.py`, `viz/layout.mjs` | the whole graph as JSON and GraphML, with a ForceAtlas2 layout |
 | `barcs_kg/export_viz.py` | inlines the page's data into `viz/explorer.template.html` → `viz/explorer.html` |
 | `barcs_kg/similarity.py` | screen-to-screen profile correlation (not in the build; confounded by fitness, see above) |
