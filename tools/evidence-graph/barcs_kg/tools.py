@@ -289,9 +289,29 @@ def interpret_perturbation_effect(contrast_id, gene):
             "qc_flags": _qc(c)}
 
 
+def get_gene_statements(gene, kind=None, curated_only=False, limit=50):
+    """The finding and paper-claim sentences for one gene (written by statements.py)."""
+    con = _con()
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'statement'").fetchone():
+        return {"error": "no statement table; run python -m barcs_kg.statements first"}
+    sql = "SELECT id, kind, taxon, contrast_id, readout_curated, sentence FROM statement WHERE upper(gene) = upper(?)"
+    args = [gene]
+    if kind:
+        sql += " AND kind = ?"
+        args.append(kind)
+    if str(curated_only).lower() in ("1", "true", "yes"):
+        sql += " AND readout_curated = 1"
+    rows = [dict(r) for r in con.execute(sql + " ORDER BY kind, contrast_id", args)]
+    return {"gene": gene, "n": len(rows), "statements": rows[:int(limit)],
+            "limitations": ["findings are calls at BARCS FDR < 0.10 in primary contrasts only",
+                            "sentences without a curated readout say which way guides moved, not what that means for the phenotype",
+                            "curated readouts are drafts marked unreviewed in curation/contrast_readout.tsv",
+                            "a paper claim's direction is not compared with the BARCS sign"]}
+
+
 TOOLS = {f.__name__: f for f in (search_contrasts, get_contrast_result, get_gene_evidence,
                                  get_string_neighbors, compare_contrasts, trace_evidence_path,
-                                 interpret_perturbation_effect)}
+                                 interpret_perturbation_effect, get_gene_statements)}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in TOOLS:
