@@ -85,10 +85,16 @@ def graphml(graph_dir, out):
         typ = "double" if k in NUMERIC else "string"
         return f'  <key id="{prefix}_{k}" for="{dom}" attr.name="{k}" attr.type="{typ}"/>\n'
 
-    def data(prefix, attrs):
-        return "".join(f'<data key="{prefix}_{k}">{escape(str(v))}</data>' for k, v in attrs.items())
+    def value(v):
+        if isinstance(v, bool):
+            return str(v).lower()
+        return json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else str(v)
 
-    with open(out, "w") as fh:
+    def data(prefix, attrs):
+        return "".join(f'<data key="{prefix}_{k}">{escape(value(v))}</data>'
+                       for k, v in attrs.items() if v is not None)
+
+    with open(out, "w", encoding="utf-8") as fh:
         fh.write('<?xml version="1.0" encoding="UTF-8"?>\n'
                  '<graphml xmlns="http://graphml.graphdrawing.org/xmlns">\n')
         fh.writelines(key("n", k, "node") for k in nkeys)
@@ -98,7 +104,7 @@ def graphml(graph_dir, out):
             fh.write(f'    <node id={quoteattr(i)}>{data("n", {k: n[k] for k in nkeys if k in n})}</node>\n')
         for j, (s, rel, t, p) in enumerate(edges):
             fh.write(f'    <edge id="e{j}" source={quoteattr(s)} target={quoteattr(t)}>'
-                     f'{data("e", {"relation": rel} | p)}</edge>\n')
+                     f'{data("e", p | {"relation": rel})}</edge>\n')
         fh.write("  </graph>\n</graphml>\n")
     return {"nodes": len(nodes), "edges": len(edges)}
 
@@ -108,7 +114,7 @@ def neighborhood(graph_dir, seed, out):
     if seed in nodes:
         seeds = {seed}
     else:
-        seeds = {i for i, n in nodes.items() if n["kind"] == "Gene" and n["label"].upper() == seed.upper()}
+        seeds = {i for i, n in nodes.items() if n["kind"] == "Gene" and n.get("label", "").upper() == seed.upper()}
     if not seeds:
         raise SystemExit(f"no node id or gene symbol {seed!r}")
     out_of = defaultdict(list)
@@ -124,11 +130,13 @@ def neighborhood(graph_dir, seed, out):
                 reached.add(e[2])
                 todo.append(e[2])
     keep = list(dict.fromkeys((s, r, t, json.dumps(p, sort_keys=True)) for s, r, t, p in keep))
-    elements = {"nodes": [{"data": {"id": i, "seed": i in seeds} | nodes[i]} for i in sorted(reached)],
-                "edges": [{"data": {"id": f"e{j}", "source": s, "target": t, "relation": r}
-                           | json.loads(p)} for j, (s, r, t, p) in enumerate(keep)]}
-    json.dump({"data": {"name": f"neighborhood of {seed}"}, "elements": elements},
-              open(out, "w"), indent=1, ensure_ascii=False)
+    # structural keys last, so a property can never rename or rewire an element
+    elements = {"nodes": [{"data": nodes[i] | {"id": i, "seed": i in seeds}} for i in sorted(reached)],
+                "edges": [{"data": json.loads(p) | {"id": f"e{j}", "source": s, "target": t, "relation": r}}
+                          for j, (s, r, t, p) in enumerate(keep)]}
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump({"data": {"name": f"neighborhood of {seed}"}, "elements": elements},
+                  fh, indent=1, ensure_ascii=False)
     return {"seeds": sorted(seeds), "nodes": len(reached), "edges": len(keep),
             "kinds": dict(Counter(nodes[i]["kind"] for i in reached))}
 
