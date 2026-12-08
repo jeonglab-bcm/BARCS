@@ -13,7 +13,9 @@ Nodes
   Series        GEO series, model text, agreement with the paper
   Contrast      modality, selection class, orientation, curated readout
   Phenotype     a curated readout (only for contrasts that have one)
-  Gene          taxon-qualified symbol ("9606:IFNGR1"); no orthology folding
+  Gene          taxon-qualified symbol ("9606:IFNGR1"); one node per symbol ignoring case,
+                no orthology folding. Controls, multi-target guides and
+                spreadsheet-mangled symbols annotated as genes are left out (NOT_A_GENE)
   Finding       one element called at BARCS FDR < 0.10 in one primary contrast
   PaperClaim    one gene a paper named, with its status against BARCS
 
@@ -63,6 +65,13 @@ MODALITY_WORD = {"KO": "Knockout", "CRISPRi": "CRISPRi knockdown", "CRISPRa": "C
                  "KO+CRISPRi": "Knockout/knockdown"}
 NOTE = re.compile(r"(.*?)\s*\((.*)\)\s*$")
 ORIENT = re.compile(r"guides more abundant in (.+?) than in (.+)$")
+# Elements annotated as a gene ("is") that are not one gene. Checked against the
+# symbol, so GFPT1, LUC7L or NEO1 are kept.
+NOT_A_GENE = [
+    ("excel_date", re.compile(r"\d+")),   # MARCH/SEPT symbols turned into dates by a spreadsheet
+    ("control", re.compile(r"(?i)ctrl\d*|intergenic|egfp|gfp|lacz|chr\d+(?:promiscuous|rand)")),
+    ("multi_target", re.compile(r"multiKO_.*")),
+]
 CLAIM_STATUS = {"supported": "BARCS calls it (FDR < 0.10)",
                 "borderline": "BARCS does not call it, but it is borderline (FDR < 0.25)",
                 "not_supported": "BARCS does not call it",
@@ -85,7 +94,9 @@ def effect_text(c, symbol, est):
             # says something about this gene: keep it without its example genes.
             note = re.split(r";|(?:^|,?\s)e\.g\.", m[2])[0].strip()
             reading = re.sub(r"\bgene\b", symbol, note)
-            self_ref = reading.upper().count(symbol.upper()) > 1   # "IL2RA activates IL2RA"
+            # "IL2RA activates IL2RA"; whole symbols only, so IL2 in "IL2 represses IL2RA" is kept
+            whole = rf"(?<![A-Za-z0-9]){re.escape(symbol)}(?![A-Za-z0-9])"
+            self_ref = len(re.findall(whole, reading, re.I)) > 1
             effect = (f"{m[1]}; read as: {reading}"
                       if re.search(r"\bgene\b", note) and not self_ref else m[1])
         return effect, True
@@ -93,6 +104,16 @@ def effect_text(c, symbol, est):
     if m:
         return f"guides {'more' if est > 0 else 'less'} abundant in {m[1]} than in {m[2]}", False
     return f"estimate {'positive' if est > 0 else 'negative'}", False
+
+
+def clean_symbol(sym):
+    """The symbol with stray trailing punctuation removed ("March1." in GSE206832),
+    and the reason it is not a gene, or None."""
+    sym = sym.strip().rstrip(".,;")
+    for reason, pat in NOT_A_GENE:
+        if pat.fullmatch(sym):
+            return sym, reason
+    return sym, None
 
 
 def build(db, reports, curation, out):
@@ -125,14 +146,22 @@ def build(db, reports, curation, out):
     def node(nid, kind, **props):
         nodes.setdefault(nid, {"id": nid, "kind": kind, **props})
 
+    gene_key = {}   # (taxon, upper symbol) -> Gene node id; series spell one gene in different cases
+
+    def gene(taxon, sym):
+        gid = gene_key.setdefault((taxon, sym.upper()), f"gene:{taxon}:{sym}")
+        node(gid, "Gene", label=gid.split(":", 2)[2], taxon=taxon)
+        return gid
+
     for p in con.execute("SELECT pmid, title, journal, published_date FROM publication"):
         node(f"pmid:{p['pmid']}", "Publication", label=p["title"] or p["pmid"],
              journal=p["journal"], date=p["published_date"])
     readout_ids = {}
     for cid, c in contrasts.items():
-        node(f"gse:{c['gse']}", "Series", label=c["gse"], model=c["model_text"],
-             agreement=c["agreement"])
-        edges.append((f"gse:{c['gse']}", "published_in", f"pmid:{c['pmid']}", {}))
+        if f"gse:{c['gse']}" not in nodes:   # a series has several contrasts, one publication
+            node(f"gse:{c['gse']}", "Series", label=c["gse"], model=c["model_text"],
+                 agreement=c["agreement"])
+            edges.append((f"gse:{c['gse']}", "published_in", f"pmid:{c['pmid']}", {}))
         node(f"contrast:{cid}", "Contrast", label=c["context"], modality=c["modality"],
              selection=c["selection_class"], orientation=c["orientation"],
              eligible=int(c["eligible"]), readout_curated=int(bool(c["readout"])))
@@ -152,12 +181,13 @@ def build(db, reports, curation, out):
         if r["contrast_id"] not in contrasts:
             continue
         compared.add(r["contrast_id"])
-        named[r["contrast_id"]].add(r["gene"].upper())
+        named[r["contrast_id"]].add(clean_symbol(r["gene"])[0].upper())
         claims.append(r)
 
     # findings: every element called at FDR < 0.10 in a primary contrast that maps to a gene
     sentences, gmt = [], defaultdict(set)
     unmapped = 0
+    not_genes = Counter()   # reason -> called elements dropped because the "symbol" is not a gene
     finding_by_gene = {}   # (contrast, upper symbol) -> finding id
     rows = con.execute("""
         SELECT r.contrast_id, r.gene AS element, r.n_guides, r.estimate, r.p_value, r.fdr,
@@ -173,12 +203,15 @@ def build(db, reports, curation, out):
         if r["symbol"] is None:
             unmapped += 1
             continue
-        cid, sym, est = r["contrast_id"], r["symbol"], r["estimate"]
+        cid, est = r["contrast_id"], r["estimate"]
+        sym, reason = clean_symbol(r["symbol"])
+        if reason:
+            not_genes[reason] += 1
+            continue
         fid = f"finding:{cid}|{r['element']}"
         if fid in nodes:   # an element mapped to two symbols keeps its first
             continue
-        gid = f"gene:{c['taxon']}:{sym}"
-        node(gid, "Gene", label=sym, taxon=c["taxon"])
+        gid = gene(c["taxon"], sym)
         is_named = sym.upper() in named[cid]
         node(fid, "Finding", label=f"{sym} in {c['context']}", estimate=est, p_value=r["p_value"],
              fdr=r["fdr"], n_guides=r["n_guides"], rank=r["rank_p"],
@@ -203,15 +236,17 @@ def build(db, reports, curation, out):
     for r in claims:
         cid, sym, c = r["contrast_id"], r["gene"], contrasts[r["contrast_id"]]
         clid = f"claim:{r['compare_id']}|{cid}|{sym}"
-        gid = f"gene:{c['taxon']}:{sym}"
-        node(gid, "Gene", label=sym, taxon=c["taxon"])
+        if clid in nodes:   # statement.id is a primary key
+            continue
+        csym, not_gene = clean_symbol(sym)
         est = float(r["estimate"]) if r["estimate"] else None
         fdr = float(r["fdr"]) if r["fdr"] else None
         node(clid, "PaperClaim", label=f"paper names {sym}", status=r["status"],
              estimate=est, fdr=fdr, compare_id=r["compare_id"])
         edges.append((clid, "made_in", f"contrast:{cid}", {}))
-        edges.append((clid, "about", gid, {}))
-        fid = finding_by_gene.get((cid, sym.upper()))
+        if not not_gene:   # a claim about a control or multi-target element has no Gene
+            edges.append((clid, "about", gene(c["taxon"], csym), {}))
+        fid = finding_by_gene.get((cid, csym.upper()))
         if r["status"] == "supported" and fid:
             edges.append((fid, "supports", clid, {"direction_checked": 0}))
         stats = (f"estimate {_fmt(est, '+.2f')}, FDR {_fmt(fdr, '.2g')}"
@@ -268,6 +303,7 @@ def build(db, reports, curation, out):
         "finding_sentences_with_curated_readout": sum(
             1 for s in sentences if s["kind"] == "finding" and s["readout_curated"]),
         "called_elements_without_gene": unmapped,
+        "called_elements_not_a_gene": dict(sorted(not_genes.items())),
         "gene_sets": n_sets, "gene_set_size": [GMT_MIN, GMT_MAX],
         "primary_contrasts": len(contrasts),
         "hit_fdr": HIT_FDR, "string_physical_min": STRING_MIN}
