@@ -23,6 +23,8 @@ uv run python -m barcs_kg.annotate build/barcs_kg.sqlite
 uv run python -m barcs_kg.string_db build/barcs_kg.sqlite build/string_v12.5
 uv run python -m barcs_kg.analyses build/barcs_kg.sqlite reports > /dev/null
 uv run python -m barcs_kg.statements build/barcs_kg.sqlite reports curation build/statements > /dev/null
+uv run python -m barcs_kg.graph_export schema build/statements reports/graph_schema.md > /dev/null
+uv run python -m barcs_kg.graph_export graphml build/statements build/statements/statements.graphml > /dev/null
 
 uv run python -m barcs_kg.unified build build/barcs_kg.sqlite reports build/unified_graph.json
 [ -d viz/node_modules ] || (cd viz && npm install --no-audit --no-fund --silent)

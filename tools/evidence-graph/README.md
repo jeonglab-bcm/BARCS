@@ -106,6 +106,28 @@ The same graph, three ways:
 - `reports/barcs_findings.gmt`: Enrichr-style gene sets, one per eligible
   primary contrast and direction, 5–500 genes, each species' own symbols.
 
+### Looking at the graph
+
+The two TSVs are the source of truth. `graph_export.py` derives three views
+from them, because the whole graph (about 178k nodes and 430k edges) is too
+large to draw at once:
+
+- **Schema:** [`reports/graph_schema.md`](reports/graph_schema.md) draws each
+  node kind and relation once, with its count in the current build, as a
+  Mermaid diagram that GitHub renders. `build.sh` regenerates it.
+- **Whole graph:** `build/statements/statements.graphml`, directed, with node
+  columns and edge properties as attributes. Open it in Cytoscape (File →
+  Import → Network from File) or Gephi, or with `networkx.read_graphml`.
+- **One node's neighbourhood:** Cytoscape JSON for a gene symbol (all species)
+  or any node id: its Findings and PaperClaims, and their contrasts,
+  phenotypes, series and publications, without fanning out to the other genes
+  in each contrast. MYB gives 105 nodes and 143 edges.
+
+```sh
+uv run python -m barcs_kg.graph_export graphml build/statements build/statements/statements.graphml
+uv run python -m barcs_kg.graph_export neighborhood build/statements MYB build/statements/MYB.cyjs
+```
+
 Counts are in `reports/statements_summary.json`.
 
 ## What is in the graph
@@ -155,6 +177,7 @@ from it in the paper until every row used is checked.
 | `barcs_kg/analyses.py` | gap analyses → `reports/*.tsv`, `reports/summary.json` |
 | `barcs_kg/pathways.py` | pathway map: STRING pairs hit together across papers, grouped into modules |
 | `barcs_kg/statements.py` | findings and paper claims as nodes; sentences; GMT gene sets |
+| `barcs_kg/graph_export.py` | the statement graph's schema with counts, GraphML, one node's neighbourhood as Cytoscape JSON |
 | `barcs_kg/unified.py`, `viz/layout.mjs` | the whole graph as JSON and GraphML, with a ForceAtlas2 layout |
 | `barcs_kg/export_viz.py` | inlines the page's data into `viz/explorer.template.html` → `viz/explorer.html` |
 | `barcs_kg/similarity.py` | screen-to-screen profile correlation (not in the build; confounded by fitness, see above) |
