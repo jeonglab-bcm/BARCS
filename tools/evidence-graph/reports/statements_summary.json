@@ -1,0 +1,41 @@
+{
+  "nodes": {
+    "Contrast": 277,
+    "Finding": 131108,
+    "Gene": 45104,
+    "PaperClaim": 1219,
+    "Phenotype": 345,
+    "Publication": 129,
+    "Series": 148
+  },
+  "edges": {
+    "about": 1218,
+    "calls_claimed_gene": 747,
+    "has_phenotype": 277,
+    "has_readout": 80,
+    "made_in": 1219,
+    "measured_in": 131108,
+    "observes": 163419,
+    "part_of": 277,
+    "perturbs": 131108,
+    "published_in": 148
+  },
+  "sentences": {
+    "finding": 131108,
+    "paper_claim": 1219
+  },
+  "finding_sentences_with_curated_readout": 32311,
+  "called_elements_without_gene": 1611,
+  "called_elements_not_a_gene": {
+    "control": 46,
+    "excel_date": 6,
+    "multi_target": 614
+  },
+  "gene_sets": 190,
+  "gene_set_size": [
+    5,
+    500
+  ],
+  "primary_contrasts": 277,
+  "hit_fdr": 0.1
+}
