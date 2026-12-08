@@ -12,7 +12,10 @@ Nodes
   Publication   pmid
   Series        GEO series, model text, agreement with the paper
   Contrast      modality, selection class, orientation, curated readout
-  Phenotype     a curated readout (only for contrasts that have one)
+  Phenotype     guide_abundance: one per contrast, the relative guide abundance between
+                its two conditions (what every screen measures);
+                curated_readout: the biological readout, shared by the contrasts that
+                have one (80)
   Gene          taxon-qualified symbol ("9606:IFNGR1"); one node per symbol ignoring case,
                 no orthology folding. Controls, multi-target guides and
                 spreadsheet-mangled symbols annotated as genes are left out (NOT_A_GENE)
@@ -22,8 +25,11 @@ Nodes
 Edges (all directed)
   Series      -published_in->    Publication
   Contrast    -part_of->         Series
-  Contrast    -has_readout->     Phenotype
+  Contrast    -has_phenotype->   Phenotype    (its guide_abundance phenotype)
+  Contrast    -has_readout->     Phenotype    (its curated_readout, if any)
   Finding     -measured_in->     Contrast
+  Finding     -observes->        Phenotype    (guide_abundance: direction increased/decreased;
+                                               curated_readout: the effect the sign means)
   Finding     -perturbs->        Gene         (element is the gene or its promoter)
   PaperClaim  -made_in->         Contrast
   PaperClaim  -about->           Gene
@@ -65,6 +71,7 @@ MODALITY_WORD = {"KO": "Knockout", "CRISPRi": "CRISPRi knockdown", "CRISPRa": "C
                  "KO+CRISPRi": "Knockout/knockdown"}
 NOTE = re.compile(r"(.*?)\s*\((.*)\)\s*$")
 ORIENT = re.compile(r"guides more abundant in (.+?) than in (.+)$")
+INTERACTION = re.compile(r"the (.+?) change is larger in (.+?) than in (.+?) \(interaction\)")
 # Elements annotated as a gene ("is") that are not one gene. Checked against the
 # symbol, so GFPT1, LUC7L or NEO1 are kept.
 NOT_A_GENE = [
@@ -104,6 +111,19 @@ def effect_text(c, symbol, est):
     if m:
         return f"guides {'more' if est > 0 else 'less'} abundant in {m[1]} than in {m[2]}", False
     return f"estimate {'positive' if est > 0 else 'negative'}", False
+
+
+def abundance_label(c):
+    """Name a contrast's guide-abundance phenotype from its orientation."""
+    o = c["orientation"] or ""
+    m = ORIENT.search(o)
+    if m:
+        what = f"guide abundance, {m[1]} vs {m[2]}"
+    else:
+        m = INTERACTION.search(o)
+        what = (f"change in guide abundance over {m[1]}, {m[2]} vs {m[3]}" if m
+                else f"guide abundance, {c['name']}")
+    return f"{what} ({c['context']}; {c['gse']} {c['name']})"
 
 
 def clean_symbol(sym):
@@ -166,9 +186,15 @@ def build(db, reports, curation, out):
              selection=c["selection_class"], orientation=c["orientation"],
              eligible=int(c["eligible"]), readout_curated=int(bool(c["readout"])))
         edges.append((f"contrast:{cid}", "part_of", f"gse:{c['gse']}", {}))
+        c["abundance_pid"] = f"phenotype:abundance:{cid}"
+        node(c["abundance_pid"], "Phenotype", label=abundance_label(c),
+             phenotype_type="guide_abundance", description=c["orientation"])
+        edges.append((f"contrast:{cid}", "has_phenotype", c["abundance_pid"], {}))
+        c["readout_pid"] = None
         if c["readout"]:
             pid = readout_ids.setdefault(c["readout"], f"phenotype:{len(readout_ids) + 1}")
-            node(pid, "Phenotype", label=c["readout"])
+            node(pid, "Phenotype", label=c["readout"], phenotype_type="curated_readout")
+            c["readout_pid"] = pid
             edges.append((f"contrast:{cid}", "has_readout", pid,
                           {"positive_means": c["positive_estimate_means"],
                            "curated_by": c["curated_by"]}))
@@ -221,6 +247,10 @@ def build(db, reports, curation, out):
         edges.append((fid, "perturbs", gid, {"element_relation": r["relation"]}))
         finding_by_gene.setdefault((cid, sym.upper()), fid)
         effect, curated = effect_text(c, sym, est)
+        edges.append((fid, "observes", c["abundance_pid"],
+                      {"direction": "increased" if est > 0 else "decreased"}))
+        if c["readout_pid"] and curated:
+            edges.append((fid, "observes", c["readout_pid"], {"effect": effect}))
         paper = ("; named by the paper" if is_named else "; not named by the paper") \
             if cid in compared else ""
         sentences.append({

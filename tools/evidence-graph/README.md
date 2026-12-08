@@ -72,13 +72,16 @@ property of the contrast, not an edge type, so every modality shares one schema.
 | Node | One per |
 |---|---|
 | Publication, Series, Contrast | PMID, GEO series, primary contrast |
-| Phenotype | curated readout (80 contrasts) |
+| Phenotype | `guide_abundance`: primary contrast (its two conditions); `curated_readout`: readout shared by the contrasts that have one (80) |
 | Gene | taxon and symbol (`gene:9606:IFNGR1`); no orthology folding |
 | Finding | element called at FDR < 0.10 in a primary contrast |
 | PaperClaim | gene a paper named, with its `claim_audit` status |
 
-Edges: Finding `perturbs` Gene, Finding `measured_in` Contrast, Contrast
-`part_of` Series `published_in` Publication, Contrast `has_readout` Phenotype,
+Edges: Finding `perturbs` Gene, Finding `observes` Phenotype (its contrast's
+guide-abundance phenotype with the direction, and the curated readout with the
+effect the sign means, where there is one), Finding `measured_in` Contrast,
+Contrast `part_of` Series `published_in` Publication, Contrast `has_phenotype`
+and `has_readout` Phenotype,
 PaperClaim `made_in` Contrast and `about` Gene, Finding `supports` PaperClaim
 (the claimed gene is called; sign not compared, claims carry no direction), Gene
 `interacts_with` Gene (STRING physical ≥ 700). A screen observes gene →
