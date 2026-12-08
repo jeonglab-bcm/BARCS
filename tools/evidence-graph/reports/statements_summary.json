@@ -10,16 +10,15 @@
   },
   "edges": {
     "about": 1218,
+    "calls_claimed_gene": 747,
     "has_phenotype": 277,
     "has_readout": 80,
-    "interacts_with": 106030,
     "made_in": 1219,
     "measured_in": 131108,
     "observes": 163419,
     "part_of": 277,
     "perturbs": 131108,
-    "published_in": 148,
-    "supports": 747
+    "published_in": 148
   },
   "sentences": {
     "finding": 131108,
@@ -38,6 +37,5 @@
     500
   ],
   "primary_contrasts": 277,
-  "hit_fdr": 0.1,
-  "string_physical_min": 700
+  "hit_fdr": 0.1
 }

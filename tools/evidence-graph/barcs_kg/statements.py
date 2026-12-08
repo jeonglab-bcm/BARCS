@@ -33,8 +33,12 @@ Edges (all directed)
   Finding     -perturbs->        Gene         (element is the gene or its promoter)
   PaperClaim  -made_in->         Contrast
   PaperClaim  -about->           Gene
-  Finding     -supports->        PaperClaim   (the claimed gene is called; sign not checked)
-  Gene        -interacts_with->  Gene         (STRING v12.5 physical >= 700, genes with findings only)
+  Finding     -calls_claimed_gene-> PaperClaim (BARCS calls the gene the paper named; the
+                                               sign is not compared, so this is not agreement)
+
+STRING and other gene-gene knowledge are not edges of this graph: they hold in no
+screen's context, and a path through them would chain observations across
+contexts. They stay in the string_* tables, queried with tools.get_string_neighbors.
 
 What a finding observes is guide abundance under a selection. A gene -> pathway
 statement is an inference from findings plus membership; it is not written here.
@@ -64,7 +68,6 @@ from pathlib import Path
 
 from barcs_kg.analyses import HIT_FDR, Graph
 
-STRING_MIN = 700
 NOT_ELIGIBLE = "; contrast left out of cross-screen counts: few elements tested or over 10% called"
 GMT_MIN, GMT_MAX = 5, 500
 MODALITY_WORD = {"KO": "Knockout", "CRISPRi": "CRISPRi knockdown", "CRISPRa": "CRISPRa activation",
@@ -278,7 +281,7 @@ def build(db, reports, curation, out):
             edges.append((clid, "about", gene(c["taxon"], csym), {}))
         fid = finding_by_gene.get((cid, csym.upper()))
         if r["status"] == "supported" and fid:
-            edges.append((fid, "supports", clid, {"direction_checked": 0}))
+            edges.append((fid, "calls_claimed_gene", clid, {"direction_checked": 0}))
         stats = (f"estimate {_fmt(est, '+.2f')}, FDR {_fmt(fdr, '.2g')}"
                  if est is not None else "no result")
         sentences.append({
@@ -287,26 +290,6 @@ def build(db, reports, curation, out):
             "sentence": (f"The paper (PMID {c['pmid']}) names {sym} as a hit in {c['context']} "
                          f"({c['gse']} {c['name']}); {CLAIM_STATUS.get(r['status'], r['status'])} "
                          f"({stats}).")})
-
-    # knowledge layer: STRING physical links among genes that have findings
-    gene_ids = {n["id"] for n in nodes.values() if n["kind"] == "Gene"}
-    sym2gene = {}
-    for gid in gene_ids:
-        _, taxon, sym = gid.split(":", 2)
-        sym2gene[(int(taxon), sym.upper())] = gid
-    prot2gene = {}
-    for taxon, sym, sid in con.execute(
-            "SELECT taxon, upper(symbol), string_id FROM gene_protein WHERE string_id IS NOT NULL"):
-        if (taxon, sym) in sym2gene:
-            prot2gene.setdefault(sid, sym2gene[(taxon, sym)])
-    n_string = 0
-    for a, b, score in con.execute(
-            "SELECT protein_a, protein_b, combined_score FROM string_physical WHERE combined_score >= ?",
-            (STRING_MIN,)):
-        ga, gb = prot2gene.get(a), prot2gene.get(b)
-        if ga and gb and ga < gb:
-            edges.append((ga, "interacts_with", gb, {"string_physical": score}))
-            n_string += 1
 
     _write_graph(out, nodes, edges)
     with open(out / "sentences.tsv", "w", newline="") as fh:
@@ -336,7 +319,7 @@ def build(db, reports, curation, out):
         "called_elements_not_a_gene": dict(sorted(not_genes.items())),
         "gene_sets": n_sets, "gene_set_size": [GMT_MIN, GMT_MAX],
         "primary_contrasts": len(contrasts),
-        "hit_fdr": HIT_FDR, "string_physical_min": STRING_MIN}
+        "hit_fdr": HIT_FDR}
     json.dump(summary, open(Path(reports) / "statements_summary.json", "w"), indent=2)
     return summary
 

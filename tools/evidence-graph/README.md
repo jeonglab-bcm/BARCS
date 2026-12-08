@@ -82,9 +82,12 @@ guide-abundance phenotype with the direction, and the curated readout with the
 effect the sign means, where there is one), Finding `measured_in` Contrast,
 Contrast `part_of` Series `published_in` Publication, Contrast `has_phenotype`
 and `has_readout` Phenotype,
-PaperClaim `made_in` Contrast and `about` Gene, Finding `supports` PaperClaim
-(the claimed gene is called; sign not compared, claims carry no direction), Gene
-`interacts_with` Gene (STRING physical ≥ 700). A screen observes gene →
+PaperClaim `made_in` Contrast and `about` Gene, Finding `calls_claimed_gene`
+PaperClaim (BARCS calls the gene the paper named; sign not compared, claims
+carry no direction, so this is not agreement). STRING is deliberately not an
+edge here: an interaction holds in no screen's context, so a path through it
+would chain observations across contexts; it stays in the `string_*` tables,
+queried with `get_string_neighbors`. A screen observes gene →
 phenotype; a gene → pathway statement would be an inference from findings plus
 membership and is not written here.
 
