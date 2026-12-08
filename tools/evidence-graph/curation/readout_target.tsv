@@ -1,0 +1,81 @@
+# One row per curated readout label in contrast_readout.tsv. Read by barcs_kg/statements.py.
+#   canonical_readout  readouts that measure the same thing share a name and become one Phenotype node;
+#                      conditions (sort round, cargo, phase, co-drug, pooling) stay on the Contrast
+#   kind               gene_level: the readout is the level of the gene's product
+#                      reporter: a reporter driven by the gene (or one of its regulatory elements)
+#                      pathway_activity: the readout reports a pathway's activity, not one gene
+#                      process: survival, growth, fate or entry; measures no gene
+#   measures           target gene symbol(s) in the screen's species, ';'-separated; a higher readout
+#                      means more of the gene's product or reporter. Becomes Phenotype -measures-> Gene
+#   pathway            the pathway a readout reports; pathway_sign: +1 if a higher readout means more
+#                      pathway activity, -1 if less. Recorded for the pathway layer, not yet built
+# Curated by Claude from the readout labels and notes, 2026-12-08. UNREVIEWED.
+readout	canonical_readout	kind	measures	pathway	pathway_sign	note
+Nanog-mCherry reporter level	Nanog reporter level	reporter	Nanog			
+phospho-Mek level (MAPK activity)	phospho-MEK level	pathway_activity		MAPK/ERK	+1	phospho-MEK is MAP2K1/2 activation; measured as pathway activity, not MAP2K1/2 levels
+XBP1s-GFP ER-stress reporter	XBP1s reporter level	reporter	XBP1	IRE1-XBP1 UPR	+1	reports XBP1 splicing by IRE1, not XBP1 expression
+TUBB3 neuronal reporter level	TUBB3 neuronal reporter level	reporter	TUBB3			
+TUBB3 neuronal reporter (mCherry)	TUBB3 neuronal reporter level	reporter	TUBB3			merged: same reporter
+SOX1+ NPC differentiation	SOX1 reporter (NPC fate)	reporter	SOX1			
+CD25 (IL2RA) surface level	Surface CD25 (IL2RA) level	gene_level	IL2RA			merged: same readout as GSE242880
+Surface CD25 (IL2RA) level	Surface CD25 (IL2RA) level	gene_level	IL2RA			
+survival of SARS-CoV-2 infection	Survival of SARS-CoV-2 infection	process				
+Survival of SARS-CoV-2 infection	Survival of SARS-CoV-2 infection	process				merged: case variant
+survival under gemcitabine+cisplatin	Survival under gemcitabine+cisplatin	process				
+survival under gemcitabine+cisplatin (two lines pooled)	Survival under gemcitabine+cisplatin	process				merged: pooling is a condition of the contrast
+Surface CD86 level	Surface CD86 level	gene_level	Cd86			
+Surface PD-L1 level	Surface PD-L1 level	gene_level	Cd274			
+VSV-G-Cre pseudovirus entry (reporter)	VSV-G pseudovirus entry	process				
+Reporter silencing establishment (GFP)	Reporter silencing (GFP)	pathway_activity		heterochromatin silencing	-1	GFP+ means silencing lost; merged: establishment vs maintenance is a condition
+Reporter silencing maintenance (GFP)	Reporter silencing (GFP)	pathway_activity		heterochromatin silencing	-1	GFP+ means silencing lost; merged
+differential dropout, NF2-KO vs WT	Growth in NF2-KO vs WT cells	process				
+guide abundance NF2-KO vs WT (passage 7)	Growth in NF2-KO vs WT cells	process				merged: time point is a condition
+survival under CB-103 (Notch inhibitor)	Survival under CB-103 (Notch inhibitor)	process				
+survival under gamma-secretase inhibitor (DAPT)	Survival under gamma-secretase inhibitor	process				
+Stalled ER reporter level (GFP)	Stalled ER translocation reporter level	pathway_activity		ER translocation quality control	-1	reporter accumulates when quality control fails
+survival under dasatinib	Survival under dasatinib	process				
+CD200 chondrocyte maturation marker	Surface CD200 level (chondrocyte maturation)	gene_level	Cd200			
+Enteroendocrine (CHGA) reporter	CHGA reporter (enteroendocrine fate)	reporter	CHGA			
+glucocorticoid-induced FKBP5 level	Glucocorticoid-induced FKBP5 level	gene_level	FKBP5	glucocorticoid receptor signalling	+1	
+survival under MRTX849 (KRAS-G12C inhibitor)	Survival under MRTX849 (KRAS-G12C inhibitor)	process				
+HIV reactivation from latency	HIV reactivation from latency	process				
+growth/survival under MPA (progestin)	Survival under MPA (progestin)	process				
+IL7R surface level (memory marker)	Surface IL7R level	gene_level	IL7R			
+survival under samuraciclib (CDK7i)	Survival under samuraciclib (CDK7 inhibitor)	process				
+intracellular proinsulin level	Intracellular proinsulin level	gene_level	Ins1;Ins2			mouse has two insulin genes; the antibody does not tell them apart
+Survival of T-cell killing under METTL3i	Survival of T-cell killing	process				merged: METTL3 inhibitor is a condition
+Survival of T-cell co-culture	Survival of T-cell killing	process				merged
+T-cell fitness after acute stimulation	T-cell fitness after stimulation	process				
+survival of activation-induced cell death	Survival of activation-induced cell death	process				
+survival under azacitidine	Survival under azacitidine	process				
+GATA3+ vs T-bet+ ILC fate	GATA3+ vs T-bet+ ILC fate	process				a ratio of two fates, so no single gene; not mapped to GATA3 or TBX21
+N1m-mRNA delivered GFP level	Delivered-mRNA GFP level	process				merged: mRNA chemistry is a condition
+unmodified-mRNA delivered GFP level	Delivered-mRNA GFP level	process				merged
+RORC 3'UTR switch GFP reporter	RORC 3'UTR NMD reporter level	pathway_activity		nonsense-mediated decay	-1	higher reporter means less decay
+Survival of pmel T-cell co-culture	Survival of T-cell killing	process				merged
+Xist RE57M-driven GFP reporter	Xist RE57M enhancer reporter level	reporter	Xist			reports one Xist enhancer, not Xist RNA
+Xist RNA level (FlowFISH)	Xist RNA level	gene_level	Xist			
+Surface Galectin-9 level	Surface Galectin-9 level	gene_level	LGALS9			
+cardiomyocyte survival under doxorubicin	Cardiomyocyte survival under doxorubicin	process				
+survival of KHYG-1 NK-cell co-culture	Survival of NK-cell killing (KHYG-1)	process				
+survival of KHYG-1 NK-cell co-culture (round 2)	Survival of NK-cell killing (KHYG-1)	process				merged: round is a condition
+NKp44-dependent NK-cell killing resistance	NKp44-dependent NK-cell killing resistance	process				
+PKA activity (Kinprola recorder)	PKA activity	pathway_activity		PKA signalling	+1	
+growth/survival under floxuridine	Survival under floxuridine	process				
+survival under TNG348 (USP1 inhibitor)	Survival under TNG348 (USP1 inhibitor)	process				
+Survival under CDK2 inhibitor INX-315	Survival under INX-315 (CDK2 inhibitor)	process				
+cGAS-STING-induced IFNB1 reporter (primed)	IFNB1 reporter level (cGAS-STING)	reporter	IFNB1	cGAS-STING	+1	
+survival under palbociclib (CDK4/6 inhibitor)	Survival under palbociclib (CDK4/6 inhibitor)	process				
+Survival under oxaliplatin	Survival under oxaliplatin	process				
+differential dropout, PTAR1-mutant vs WT	Growth in PTAR1-mutant vs WT cells	process				
+PTAR1 genetic interaction (differential dropout vs WT)	Growth in PTAR1-mutant vs WT cells	process				merged
+Surface ICAM-1 (CD54) level	Surface ICAM-1 (CD54) level	gene_level	ICAM1			
+survival under RSL3 (ferroptosis)	Survival under RSL3 (ferroptosis)	process				
+NK-cell degranulation (CD107a)	NK-cell degranulation (CD107a)	process				CD107a is LAMP1, but here it marks degranulation, not LAMP1 expression
+HSPC vs mature-lineage representation in vivo	HSPC vs mature-lineage representation in vivo	process				
+PRCC-TFE3-induced senescence (growth)	Escape of PRCC-TFE3-induced senescence	process				
+survival under cytotoxic T-cell attack	Survival of T-cell killing	process				merged
+HIV-GFP reporter (infection) level	HIV reporter level (infection)	process				
+surface MHC-I level	Surface MHC-I level	gene_level	HLA-A;HLA-B;HLA-C			the antibody (W6/32) binds all three classical HLA-I heavy chains
+YFP-CL1 degradation reporter level	YFP-CL1 degradation reporter level	pathway_activity		proteasomal degradation	-1	higher reporter means slower degradation
+In vivo tumor fitness (KO vs control allele)	In vivo tumor fitness	process				
