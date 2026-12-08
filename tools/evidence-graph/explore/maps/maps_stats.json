@@ -1,0 +1,1487 @@
+{
+ "screens": {
+  "n": 161,
+  "pca": {
+   "PC1": {
+    "var": 0.022194044397551398,
+    "top_pos": [
+     "PREB",
+     "VCP",
+     "CDC5L",
+     "RPA1",
+     "SMARCA5",
+     "SLX4",
+     "NBN",
+     "WARS2",
+     "PSMG3",
+     "DMAP1",
+     "GTF2H1",
+     "RFC2"
+    ],
+    "top_neg": [
+     "JAK2",
+     "AHDC1",
+     "NR1D2",
+     "AKT1",
+     "SRM",
+     "KHDRBS1",
+     "NR4A1",
+     "IGF1",
+     "RB1",
+     "SCN4B",
+     "PBX2",
+     "NRL"
+    ],
+    "top_screens": [
+     "survival of KHYG-1 NK-cell co-culture",
+     "survival of KHYG-1 NK-cell co-culture (round 2)",
+     "GSE255579:FANCG_vs_NT",
+     "survival under MRTX849 (KRAS-G12C inhibitor)",
+     "GSE226447:AMA_vs_PBS",
+     "survival of SARS-CoV-2 infection"
+    ]
+   },
+   "PC2": {
+    "var": 0.015281077236050229,
+    "top_pos": [
+     "HEXIM1",
+     "BRCC3",
+     "ERCC8",
+     "XPA",
+     "ESCO1",
+     "FANCB",
+     "BARD1",
+     "BCL2L1",
+     "UBE2T",
+     "PSMC3IP",
+     "EXO1",
+     "MUS81"
+    ],
+    "top_neg": [
+     "MDM4",
+     "HTATSF1",
+     "CPSF4",
+     "HOXA13",
+     "SIRT6",
+     "FOXC1",
+     "TRIP13",
+     "IRX3",
+     "TGIF1",
+     "HES1",
+     "GNA12",
+     "RUNX1"
+    ],
+    "top_screens": [
+     "survival under gemcitabine+cisplatin (two lines pooled)",
+     "survival under gemcitabine+cisplatin",
+     "survival under gemcitabine+cisplatin",
+     "GSE232340:GW_parenchyma_vs_blood",
+     "GSE232340:GW_meninges_vs_blood",
+     "GSE255664:EXO1KO_vs_WT_D16"
+    ]
+   },
+   "PC3": {
+    "var": 0.013847366993669508,
+    "top_pos": [
+     "MYB",
+     "PRDM1",
+     "IRF2",
+     "STAT1",
+     "FOXE3",
+     "REXO2",
+     "FBLN1",
+     "GLI1",
+     "NFKB2",
+     "SLC5A10",
+     "HIVEP2",
+     "ARID5B"
+    ],
+    "top_neg": [
+     "BARHL2",
+     "MESP2",
+     "RELA",
+     "ZFR",
+     "TCF12",
+     "IL2RB",
+     "ZBTB3",
+     "ZEB1",
+     "MNX1",
+     "RXRB",
+     "KLF3",
+     "SLC37A3"
+    ],
+    "top_screens": [
+     "GSE169111:TGEV_round3_vs_control",
+     "GSE169111:TGEV_round1_vs_control",
+     "Surface CD25 (IL2RA) level",
+     "CD25 (IL2RA) surface level",
+     "Surface CD25 (IL2RA) level",
+     "differential dropout, NF2-KO vs WT"
+    ]
+   }
+  },
+  "knn": {
+   "UMAP seed7 area": {
+    "observed": 0.32919254658385094,
+    "shuffled": 0.21468167701863355,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed7 selection": {
+    "observed": 0.33229813664596275,
+    "shuffled": 0.2393827639751553,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed7 species": {
+    "observed": 0.7577639751552795,
+    "shuffled": 0.6300659937888199,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed7 pmid": {
+    "observed": 0.08695652173913043,
+    "shuffled": 0.00951475155279503,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed7 area": {
+    "observed": 0.32142857142857145,
+    "shuffled": 0.21358307453416145,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed7 selection": {
+    "observed": 0.35248447204968947,
+    "shuffled": 0.24061335403726708,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed7 species": {
+    "observed": 0.7204968944099379,
+    "shuffled": 0.6303222049689441,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed7 pmid": {
+    "observed": 0.09937888198757763,
+    "shuffled": 0.009945652173913043,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed11 area": {
+    "observed": 0.33229813664596275,
+    "shuffled": 0.21201863354037268,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed11 selection": {
+    "observed": 0.296583850931677,
+    "shuffled": 0.2393555900621118,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed11 species": {
+    "observed": 0.7484472049689441,
+    "shuffled": 0.6304386645962734,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed11 pmid": {
+    "observed": 0.09239130434782608,
+    "shuffled": 0.009491459627329193,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed11 area": {
+    "observed": 0.3082298136645963,
+    "shuffled": 0.2131948757763975,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed11 selection": {
+    "observed": 0.3423913043478261,
+    "shuffled": 0.23902173913043476,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed11 species": {
+    "observed": 0.7600931677018633,
+    "shuffled": 0.6305784161490684,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed11 pmid": {
+    "observed": 0.10326086956521739,
+    "shuffled": 0.00952251552795031,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed23 area": {
+    "observed": 0.3167701863354037,
+    "shuffled": 0.2126669254658385,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed23 selection": {
+    "observed": 0.33152173913043476,
+    "shuffled": 0.23928571428571427,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed23 species": {
+    "observed": 0.7911490683229814,
+    "shuffled": 0.6297204968944099,
+    "p": 0.004975124378109453
+   },
+   "UMAP seed23 pmid": {
+    "observed": 0.1048136645962733,
+    "shuffled": 0.009398291925465839,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed23 area": {
+    "observed": 0.3338509316770186,
+    "shuffled": 0.21414596273291925,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed23 selection": {
+    "observed": 0.3136645962732919,
+    "shuffled": 0.23940993788819875,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed23 species": {
+    "observed": 0.7531055900621118,
+    "shuffled": 0.6297670807453417,
+    "p": 0.004975124378109453
+   },
+   "t-SNE seed23 pmid": {
+    "observed": 0.10248447204968944,
+    "shuffled": 0.009600155279503106,
+    "p": 0.004975124378109453
+   }
+  },
+  "UMAP seed7 same_paper_distance_ratio": 0.23471872049888076,
+  "t-SNE seed7 same_paper_distance_ratio": 0.11240172386169434,
+  "UMAP seed11 same_paper_distance_ratio": 0.23511557513853998,
+  "t-SNE seed11 same_paper_distance_ratio": 0.12969473004341125,
+  "UMAP seed23 same_paper_distance_ratio": 0.22536727860115693,
+  "t-SNE seed23 same_paper_distance_ratio": 0.13110946118831635
+ },
+ "genes": {
+  "kept": 1445,
+  "modules_present": {
+   "IFN-\u03b3 / JAK-STAT": [
+    "IFNGR1",
+    "JAK1",
+    "JAK2",
+    "STAT1",
+    "IRF1"
+   ],
+   "Antigen presentation": [
+    "B2M",
+    "TAP2",
+    "HLA-A"
+   ],
+   "Hippo": [
+    "LATS2",
+    "AMOTL2",
+    "SAV1",
+    "YAP1",
+    "WWTR1"
+   ],
+   "GATOR / mTORC1": [
+    "NPRL2",
+    "NPRL3",
+    "DEPDC5",
+    "MIOS",
+    "WDR24",
+    "WDR59",
+    "RRAGC",
+    "LAMTOR1",
+    "LAMTOR2",
+    "TSC2"
+   ],
+   "KEAP1-NRF2": [
+    "NFE2L2"
+   ],
+   "ER membrane complex": [
+    "EMC1",
+    "EMC2",
+    "EMC3",
+    "EMC4",
+    "EMC6",
+    "EMC7"
+   ],
+   "UFMylation": [
+    "UFM1",
+    "UFL1",
+    "UBA5",
+    "DDRGK1"
+   ],
+   "HUSH": [
+    "PPHLN1",
+    "MORC2"
+   ]
+  },
+  "terms_scored": 403,
+  "terms_fold_ge_5": 199,
+  "random_sets_fold_ge_5": 32,
+  "top_terms": [
+   {
+    "term": "EMC complex",
+    "source": "GO:CC",
+    "members": 6,
+    "fold": 110.7
+   },
+   {
+    "term": "IFNG signaling activates MAPKs",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 72.2
+   },
+   {
+    "term": "Interleukin-27 signaling",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 72.2
+   },
+   {
+    "term": "Interleukin-35 Signalling",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 72.2
+   },
+   {
+    "term": "GATOR2 complex",
+    "source": "GO:CC",
+    "members": 4,
+    "fold": 72.2
+   },
+   {
+    "term": "Cytosolic small ribosomal subunit",
+    "source": "GO:CC",
+    "members": 4,
+    "fold": 72.2
+   },
+   {
+    "term": "Seh1-associated complex",
+    "source": "GO:CC",
+    "members": 7,
+    "fold": 61.9
+   },
+   {
+    "term": "TNFR1-induced NF-kappa-B signaling pathway",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 60.2
+   },
+   {
+    "term": "Enzyme activator complex",
+    "source": "GO:CC",
+    "members": 4,
+    "fold": 60.2
+   },
+   {
+    "term": "COPI-coated vesicle",
+    "source": "GO:CC",
+    "members": 4,
+    "fold": 60.2
+   },
+   {
+    "term": "Core mediator complex",
+    "source": "GO:CC",
+    "members": 5,
+    "fold": 57.8
+   },
+   {
+    "term": "Mitochondrial mRNA modification",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 48.1
+   },
+   {
+    "term": "SARS-CoV-2 modulates autophagy",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 48.1
+   },
+   {
+    "term": "TNFR1-induced proapoptotic signaling",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 48.1
+   },
+   {
+    "term": "Synthesis of PIPs at the late endosome membrane",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 48.1
+   },
+   {
+    "term": "Synthesis of PIPs at the Golgi membrane",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 48.1
+   },
+   {
+    "term": "Nef mediated downregulation of MHC class I complex cell surface expression",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 48.1
+   },
+   {
+    "term": "SCAR complex",
+    "source": "GO:CC",
+    "members": 4,
+    "fold": 48.1
+   },
+   {
+    "term": "HOPS complex",
+    "source": "GO:CC",
+    "members": 4,
+    "fold": 48.1
+   },
+   {
+    "term": "Regulation of IFNG signaling",
+    "source": "Reactome",
+    "members": 7,
+    "fold": 44.7
+   },
+   {
+    "term": "Activated NOTCH1 Transmits Signal to the Nucleus",
+    "source": "Reactome",
+    "members": 5,
+    "fold": 43.3
+   },
+   {
+    "term": "Interleukin-6 signaling",
+    "source": "Reactome",
+    "members": 5,
+    "fold": 43.3
+   },
+   {
+    "term": "Ino80 complex",
+    "source": "GO:CC",
+    "members": 6,
+    "fold": 43.3
+   },
+   {
+    "term": "Arp2/3 protein complex",
+    "source": "GO:CC",
+    "members": 5,
+    "fold": 43.3
+   },
+   {
+    "term": "Fanconi Anemia Pathway",
+    "source": "Reactome",
+    "members": 11,
+    "fold": 40.7
+   },
+   {
+    "term": "Energy dependent regulation of mTOR by LKB1-AMPK",
+    "source": "Reactome",
+    "members": 5,
+    "fold": 36.1
+   },
+   {
+    "term": "Regulation of pyruvate metabolism",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 36.1
+   },
+   {
+    "term": "Heme biosynthesis",
+    "source": "Reactome",
+    "members": 4,
+    "fold": 36.1
+   },
+   {
+    "term": "Presynaptic endosome",
+    "source": "GO:CC",
+    "members": 4,
+    "fold": 36.1
+   },
+   {
+    "term": "MOZ/MORF histone acetyltransferase complex",
+    "source": "GO:CC",
+    "members": 4,
+    "fold": 36.1
+   }
+  ],
+  "module_knn": {
+   "UMAP seed7": {
+    "IFN-\u03b3 / JAK-STAT": 0.72,
+    "Antigen presentation": 0.0,
+    "Hippo": 0.0,
+    "GATOR / mTORC1": 0.14,
+    "ER membrane complex": 0.53,
+    "UFMylation": 0.0
+   },
+   "UMAP seed11": {
+    "IFN-\u03b3 / JAK-STAT": 0.52,
+    "Antigen presentation": 0.0,
+    "Hippo": 0.08,
+    "GATOR / mTORC1": 0.22,
+    "ER membrane complex": 0.67,
+    "UFMylation": 0.0
+   },
+   "UMAP seed23": {
+    "IFN-\u03b3 / JAK-STAT": 0.72,
+    "Antigen presentation": 0.0,
+    "Hippo": 0.0,
+    "GATOR / mTORC1": 0.12,
+    "ER membrane complex": 0.47,
+    "UFMylation": 0.0
+   },
+   "t-SNE seed7": {
+    "IFN-\u03b3 / JAK-STAT": 0.44,
+    "Antigen presentation": 0.0,
+    "Hippo": 0.2,
+    "GATOR / mTORC1": 0.28,
+    "ER membrane complex": 0.6,
+    "UFMylation": 0.0
+   }
+  }
+ },
+ "development": [
+  {
+   "contrast": "GSE142350:sre_elk_sorted_vs_unsorted",
+   "label": "GSE142350:sre_elk_sorted_vs_unsorted",
+   "tested": 798,
+   "hits": 88,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Positive regulation of TORC1 signaling",
+     "q": 0.04509243887214317,
+     "hits_in_term": 5,
+     "term_tested": 6
+    },
+    {
+     "term": "Positive regulation of TOR signaling",
+     "q": 0.04509243887214317,
+     "hits_in_term": 6,
+     "term_tested": 10
+    },
+    {
+     "term": "Regulation of TORC1 signaling",
+     "q": 0.04509243887214317,
+     "hits_in_term": 5,
+     "term_tested": 7
+    },
+    {
+     "term": "Protein stabilization",
+     "q": 0.04509243887214317,
+     "hits_in_term": 8,
+     "term_tested": 18
+    },
+    {
+     "term": "B cell activation",
+     "q": 0.06790648732736546,
+     "hits_in_term": 9,
+     "term_tested": 24
+    }
+   ]
+  },
+  {
+   "contrast": "GSE142350:esrrb_low_vs_unsorted",
+   "label": "GSE142350:esrrb_low_vs_unsorted",
+   "tested": 113,
+   "hits": 36,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Reproductive structure development",
+     "q": 0.6618163426071196,
+     "hits_in_term": 4,
+     "term_tested": 5
+    },
+    {
+     "term": "Negative regulation of small molecule metabolic process",
+     "q": 0.6618163426071196,
+     "hits_in_term": 4,
+     "term_tested": 5
+    },
+    {
+     "term": "Negative regulation of ERK1 and ERK2 cascade",
+     "q": 0.6618163426071196,
+     "hits_in_term": 5,
+     "term_tested": 8
+    },
+    {
+     "term": "Cellular response to peptide hormone stimulus",
+     "q": 0.6618163426071196,
+     "hits_in_term": 5,
+     "term_tested": 8
+    },
+    {
+     "term": "Positive regulation of small molecule metabolic process",
+     "q": 0.6618163426071196,
+     "hits_in_term": 4,
+     "term_tested": 6
+    }
+   ]
+  },
+  {
+   "contrast": "GSE142350:nanog_low_vs_unsorted",
+   "label": "Nanog-mCherry reporter level",
+   "tested": 113,
+   "hits": 69,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Negative regulation of cell adhesion",
+     "q": 0.9283281419772739,
+     "hits_in_term": 7,
+     "term_tested": 7
+    },
+    {
+     "term": "Gastrulation",
+     "q": 0.9283281419772739,
+     "hits_in_term": 9,
+     "term_tested": 10
+    },
+    {
+     "term": "Negative regulation of cell-cell adhesion",
+     "q": 0.9283281419772739,
+     "hits_in_term": 6,
+     "term_tested": 6
+    },
+    {
+     "term": "Formation of primary germ layer",
+     "q": 0.9283281419772739,
+     "hits_in_term": 7,
+     "term_tested": 8
+    },
+    {
+     "term": "Endoderm development",
+     "q": 0.9283281419772739,
+     "hits_in_term": 6,
+     "term_tested": 7
+    }
+   ]
+  },
+  {
+   "contrast": "GSE142350:pmek_low_vs_unsorted",
+   "label": "phospho-Mek level (MAPK activity)",
+   "tested": 113,
+   "hits": 73,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Regulation of post-translational protein modification",
+     "q": 0.8343636838400172,
+     "hits_in_term": 6,
+     "term_tested": 6
+    },
+    {
+     "term": "Glial cell differentiation",
+     "q": 0.8343636838400172,
+     "hits_in_term": 9,
+     "term_tested": 10
+    },
+    {
+     "term": "Gliogenesis",
+     "q": 0.8343636838400172,
+     "hits_in_term": 9,
+     "term_tested": 10
+    },
+    {
+     "term": "Ear development",
+     "q": 0.8343636838400172,
+     "hits_in_term": 8,
+     "term_tested": 9
+    },
+    {
+     "term": "Negative regulation of MAPK cascade",
+     "q": 0.8343636838400172,
+     "hits_in_term": 8,
+     "term_tested": 9
+    }
+   ]
+  },
+  {
+   "contrast": "GSE159258:high_vs_low",
+   "label": "TUBB3 neuronal reporter level",
+   "tested": 1495,
+   "hits": 200,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Digestive system development",
+     "q": 0.0005231370722175839,
+     "hits_in_term": 22,
+     "term_tested": 55
+    },
+    {
+     "term": "Columnar/cuboidal epithelial cell differentiation",
+     "q": 0.0006122595589179503,
+     "hits_in_term": 18,
+     "term_tested": 41
+    },
+    {
+     "term": "Digestive tract development",
+     "q": 0.0007153755354756612,
+     "hits_in_term": 20,
+     "term_tested": 51
+    },
+    {
+     "term": "Regulation of stem cell proliferation",
+     "q": 0.0007153755354756612,
+     "hits_in_term": 14,
+     "term_tested": 28
+    },
+    {
+     "term": "Negative regulation of lipid metabolic process",
+     "q": 0.0007153755354756612,
+     "hits_in_term": 8,
+     "term_tested": 10
+    }
+   ]
+  },
+  {
+   "contrast": "GSE159270:high_vs_low",
+   "label": "GSE159270:high_vs_low",
+   "tested": 109,
+   "hits": 32,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Central nervous system neuron differentiation",
+     "q": 0.251244737737258,
+     "hits_in_term": 5,
+     "term_tested": 6
+    },
+    {
+     "term": "Neural precursor cell proliferation",
+     "q": 0.41625056517172154,
+     "hits_in_term": 4,
+     "term_tested": 6
+    },
+    {
+     "term": "Placenta development",
+     "q": 0.41625056517172154,
+     "hits_in_term": 4,
+     "term_tested": 6
+    },
+    {
+     "term": "Digestive tract development",
+     "q": 0.41625056517172154,
+     "hits_in_term": 5,
+     "term_tested": 10
+    },
+    {
+     "term": "Digestive system development",
+     "q": 0.41625056517172154,
+     "hits_in_term": 5,
+     "term_tested": 10
+    }
+   ]
+  },
+  {
+   "contrast": "GSE159278:high_vs_low",
+   "label": "TUBB3 neuronal reporter level",
+   "tested": 1495,
+   "hits": 324,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Glial cell differentiation",
+     "q": 0.00024135992516791132,
+     "hits_in_term": 27,
+     "term_tested": 50
+    },
+    {
+     "term": "Gliogenesis",
+     "q": 0.00024135992516791132,
+     "hits_in_term": 28,
+     "term_tested": 53
+    },
+    {
+     "term": "Cell fate commitment",
+     "q": 0.00030057195884604365,
+     "hits_in_term": 58,
+     "term_tested": 152
+    },
+    {
+     "term": "Columnar/cuboidal epithelial cell differentiation",
+     "q": 0.0003502194010080986,
+     "hits_in_term": 23,
+     "term_tested": 41
+    },
+    {
+     "term": "Regulation of epithelial cell differentiation",
+     "q": 0.00041028496389720616,
+     "hits_in_term": 27,
+     "term_tested": 53
+    }
+   ]
+  },
+  {
+   "contrast": "GSE159318:high_vs_low",
+   "label": "TUBB3 neuronal reporter (mCherry)",
+   "tested": 1495,
+   "hits": 109,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Respiratory system development",
+     "q": 0.02670175902300107,
+     "hits_in_term": 14,
+     "term_tested": 59
+    },
+    {
+     "term": "Cell fate commitment",
+     "q": 0.02670175902300107,
+     "hits_in_term": 24,
+     "term_tested": 152
+    },
+    {
+     "term": "Adenohypophysis development",
+     "q": 0.02670175902300107,
+     "hits_in_term": 5,
+     "term_tested": 9
+    },
+    {
+     "term": "Metanephric epithelium development",
+     "q": 0.02670175902300107,
+     "hits_in_term": 5,
+     "term_tested": 9
+    },
+    {
+     "term": "Metanephros development",
+     "q": 0.02670175902300107,
+     "hits_in_term": 9,
+     "term_tested": 32
+    }
+   ]
+  },
+  {
+   "contrast": "GSE160963:day12_vs_plasmid",
+   "label": "GSE160963:day12_vs_plasmid",
+   "tested": 1553,
+   "hits": 296,
+   "eligible": false,
+   "top": [
+    {
+     "term": "DNA-templated transcription initiation",
+     "q": 5.02195597714926e-19,
+     "hits_in_term": 57,
+     "term_tested": 89
+    },
+    {
+     "term": "Transcription initiation at RNA polymerase II promoter",
+     "q": 5.528402293229154e-16,
+     "hits_in_term": 47,
+     "term_tested": 72
+    },
+    {
+     "term": "Transcription preinitiation complex assembly",
+     "q": 9.692849178374634e-13,
+     "hits_in_term": 30,
+     "term_tested": 39
+    },
+    {
+     "term": "RNA polymerase II preinitiation complex assembly",
+     "q": 5.983301669162219e-12,
+     "hits_in_term": 25,
+     "term_tested": 30
+    },
+    {
+     "term": "Recombinational repair",
+     "q": 5.006027699167458e-10,
+     "hits_in_term": 21,
+     "term_tested": 25
+    }
+   ]
+  },
+  {
+   "contrast": "GSE168585:sox1neg_vs_unsorted",
+   "label": "SOX1+ NPC differentiation",
+   "tested": 18540,
+   "hits": 3942,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Regulation of T-helper 17 type immune response",
+     "q": 0.4433091055402257,
+     "hits_in_term": 19,
+     "term_tested": 38
+    },
+    {
+     "term": "Regulation of T-helper 17 cell differentiation",
+     "q": 0.4625027871921923,
+     "hits_in_term": 15,
+     "term_tested": 28
+    },
+    {
+     "term": "Regulation of T-helper 17 cell lineage commitment",
+     "q": 0.9868921498664212,
+     "hits_in_term": 9,
+     "term_tested": 15
+    },
+    {
+     "term": "Regulation of T-helper cell differentiation",
+     "q": 0.9868921498664212,
+     "hits_in_term": 20,
+     "term_tested": 49
+    },
+    {
+     "term": "RNA splicing, via transesterification reactions",
+     "q": 0.9868921498664212,
+     "hits_in_term": 71,
+     "term_tested": 244
+    }
+   ]
+  },
+  {
+   "contrast": "GSE212152:establishment_GFP_vs_unsorted",
+   "label": "Reporter silencing establishment (GFP)",
+   "tested": 1111,
+   "hits": 93,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Heterochromatin formation",
+     "q": 0.0015244327622419103,
+     "hits_in_term": 22,
+     "term_tested": 97
+    },
+    {
+     "term": "Constitutive heterochromatin formation",
+     "q": 0.00208355582727485,
+     "hits_in_term": 14,
+     "term_tested": 47
+    },
+    {
+     "term": "Negative regulation of gene expression via chromosomal CpG island methylation",
+     "q": 0.002544135306320146,
+     "hits_in_term": 7,
+     "term_tested": 13
+    },
+    {
+     "term": "Negative regulation of gene expression, epigenetic",
+     "q": 0.002544135306320146,
+     "hits_in_term": 23,
+     "term_tested": 116
+    },
+    {
+     "term": "DNA methylation-dependent constitutive heterochromatin formation",
+     "q": 0.011045148866991294,
+     "hits_in_term": 10,
+     "term_tested": 32
+    }
+   ]
+  },
+  {
+   "contrast": "GSE212152:maintenance_GFP_vs_unsorted",
+   "label": "Reporter silencing maintenance (GFP)",
+   "tested": 1111,
+   "hits": 177,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Heterochromatin formation",
+     "q": 0.007597823909226164,
+     "hits_in_term": 32,
+     "term_tested": 97
+    },
+    {
+     "term": "Constitutive heterochromatin formation",
+     "q": 0.008653410171350009,
+     "hits_in_term": 19,
+     "term_tested": 47
+    },
+    {
+     "term": "Negative regulation of gene expression, epigenetic",
+     "q": 0.008653410171350009,
+     "hits_in_term": 35,
+     "term_tested": 116
+    },
+    {
+     "term": "Epigenetic regulation of gene expression",
+     "q": 0.010164383781865413,
+     "hits_in_term": 45,
+     "term_tested": 167
+    },
+    {
+     "term": "Subtelomeric heterochromatin formation",
+     "q": 0.010180923782804418,
+     "hits_in_term": 7,
+     "term_tested": 9
+    }
+   ]
+  },
+  {
+   "contrast": "GSE229584:iRFP_vs_negative",
+   "label": "Enteroendocrine (CHGA) reporter",
+   "tested": 1799,
+   "hits": 58,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Somatic cell DNA recombination",
+     "q": 0.03012892485772234,
+     "hits_in_term": 4,
+     "term_tested": 11
+    },
+    {
+     "term": "Somatic diversification of immune receptors via germline recombination within a single locus",
+     "q": 0.03012892485772234,
+     "hits_in_term": 4,
+     "term_tested": 11
+    },
+    {
+     "term": "Somatic diversification of immune receptors",
+     "q": 0.03012892485772234,
+     "hits_in_term": 4,
+     "term_tested": 12
+    },
+    {
+     "term": "Negative regulation of leukocyte cell-cell adhesion",
+     "q": 0.03012892485772234,
+     "hits_in_term": 5,
+     "term_tested": 22
+    },
+    {
+     "term": "Negative regulation of CD4-positive, alpha-beta T cell activation",
+     "q": 0.03012892485772234,
+     "hits_in_term": 4,
+     "term_tested": 14
+    }
+   ]
+  },
+  {
+   "contrast": "GSE236244:early_vs_nonplur",
+   "label": "GSE236244:early_vs_nonplur",
+   "tested": 15497,
+   "hits": 66,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Microtubule anchoring at centrosome",
+     "q": 0.11088808692560866,
+     "hits_in_term": 2,
+     "term_tested": 11
+    },
+    {
+     "term": "Microtubule anchoring at microtubule organizing center",
+     "q": 0.11088808692560866,
+     "hits_in_term": 2,
+     "term_tested": 14
+    },
+    {
+     "term": "Rho protein signal transduction",
+     "q": 0.11088808692560866,
+     "hits_in_term": 3,
+     "term_tested": 62
+    },
+    {
+     "term": "Podocyte differentiation",
+     "q": 0.11088808692560866,
+     "hits_in_term": 2,
+     "term_tested": 22
+    },
+    {
+     "term": "Renal filtration cell differentiation",
+     "q": 0.11088808692560866,
+     "hits_in_term": 2,
+     "term_tested": 22
+    }
+   ]
+  },
+  {
+   "contrast": "GSE236244:late_vs_early",
+   "label": "GSE236244:late_vs_early",
+   "tested": 15497,
+   "hits": 20,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Negative regulation of axon extension",
+     "q": 0.020096102328697966,
+     "hits_in_term": 2,
+     "term_tested": 28
+    },
+    {
+     "term": "Negative regulation of cell projection organization",
+     "q": 0.020096102328697966,
+     "hits_in_term": 3,
+     "term_tested": 174
+    },
+    {
+     "term": "Negative regulation of axonogenesis",
+     "q": 0.020096102328697966,
+     "hits_in_term": 2,
+     "term_tested": 48
+    },
+    {
+     "term": "Regulation of axon extension",
+     "q": 0.024537616202966378,
+     "hits_in_term": 2,
+     "term_tested": 77
+    },
+    {
+     "term": "Fatty acid catabolic process",
+     "q": 0.024537616202966378,
+     "hits_in_term": 2,
+     "term_tested": 81
+    }
+   ]
+  },
+  {
+   "contrast": "GSE236244:late_vs_npc",
+   "label": "GSE236244:late_vs_npc",
+   "tested": 15515,
+   "hits": 7,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Fatty acid catabolic process",
+     "q": 0.0015695780454195577,
+     "hits_in_term": 2,
+     "term_tested": 81
+    },
+    {
+     "term": "acyl-CoA metabolic process",
+     "q": 0.0015695780454195577,
+     "hits_in_term": 2,
+     "term_tested": 92
+    },
+    {
+     "term": "Thioester metabolic process",
+     "q": 0.0015695780454195577,
+     "hits_in_term": 2,
+     "term_tested": 92
+    },
+    {
+     "term": "Monocarboxylic acid catabolic process",
+     "q": 0.0015695780454195577,
+     "hits_in_term": 2,
+     "term_tested": 103
+    },
+    {
+     "term": "Organic acid catabolic process",
+     "q": 0.004679125423775861,
+     "hits_in_term": 2,
+     "term_tested": 220
+    }
+   ]
+  },
+  {
+   "contrast": "GSE262028:GATA3_vs_TBET",
+   "label": "GATA3+ vs T-bet+ ILC fate",
+   "tested": 712,
+   "hits": 23,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Negative regulation of neuron projection development",
+     "q": 0.04325489637920185,
+     "hits_in_term": 3,
+     "term_tested": 6
+    },
+    {
+     "term": "Regulation of glial cell proliferation",
+     "q": 0.04325489637920185,
+     "hits_in_term": 3,
+     "term_tested": 6
+    },
+    {
+     "term": "Negative regulation of cell projection organization",
+     "q": 0.09218999153827771,
+     "hits_in_term": 3,
+     "term_tested": 9
+    },
+    {
+     "term": "Thymus development",
+     "q": 0.09218999153827771,
+     "hits_in_term": 3,
+     "term_tested": 12
+    },
+    {
+     "term": "Cellular response to oxidative stress",
+     "q": 0.09218999153827771,
+     "hits_in_term": 3,
+     "term_tested": 13
+    }
+   ]
+  },
+  {
+   "contrast": "GSE273069:re57m_gfp_low_vs_high",
+   "label": "Xist RE57M-driven GFP reporter",
+   "tested": 105,
+   "hits": 67,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Heart morphogenesis",
+     "q": 0.9849506139684131,
+     "hits_in_term": 6,
+     "term_tested": 6
+    },
+    {
+     "term": "Cardiac ventricle development",
+     "q": 0.9849506139684131,
+     "hits_in_term": 6,
+     "term_tested": 6
+    },
+    {
+     "term": "Cardiac chamber development",
+     "q": 0.9849506139684131,
+     "hits_in_term": 6,
+     "term_tested": 6
+    },
+    {
+     "term": "Neural tube development",
+     "q": 0.9849506139684131,
+     "hits_in_term": 6,
+     "term_tested": 6
+    },
+    {
+     "term": "Cardiac septum development",
+     "q": 0.9849506139684131,
+     "hits_in_term": 5,
+     "term_tested": 5
+    }
+   ]
+  },
+  {
+   "contrast": "GSE273070:xist_high_vs_negative",
+   "label": "Xist RNA level (FlowFISH)",
+   "tested": 422,
+   "hits": 78,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Positive regulation of DNA metabolic process",
+     "q": 0.3641851725170616,
+     "hits_in_term": 11,
+     "term_tested": 24
+    },
+    {
+     "term": "protein-DNA complex disassembly",
+     "q": 0.3641851725170616,
+     "hits_in_term": 5,
+     "term_tested": 7
+    },
+    {
+     "term": "Regulation of stem cell population maintenance",
+     "q": 0.3641851725170616,
+     "hits_in_term": 6,
+     "term_tested": 10
+    },
+    {
+     "term": "Embryonic placenta development",
+     "q": 0.3641851725170616,
+     "hits_in_term": 9,
+     "term_tested": 20
+    },
+    {
+     "term": "Positive regulation of DNA repair",
+     "q": 0.3641851725170616,
+     "hits_in_term": 7,
+     "term_tested": 14
+    }
+   ]
+  },
+  {
+   "contrast": "GSE288230:secondary_D12_vs_D0",
+   "label": "GSE288230:secondary_D12_vs_D0",
+   "tested": 1130,
+   "hits": 696,
+   "eligible": false,
+   "top": [
+    {
+     "term": "Mitochondrial gene expression",
+     "q": 0.09997784242073661,
+     "hits_in_term": 23,
+     "term_tested": 24
+    },
+    {
+     "term": "Regulation of RNA splicing",
+     "q": 0.09997784242073661,
+     "hits_in_term": 22,
+     "term_tested": 23
+    },
+    {
+     "term": "Ribonucleotide biosynthetic process",
+     "q": 0.09997784242073661,
+     "hits_in_term": 24,
+     "term_tested": 26
+    },
+    {
+     "term": "Ribose phosphate biosynthetic process",
+     "q": 0.09997784242073661,
+     "hits_in_term": 24,
+     "term_tested": 26
+    },
+    {
+     "term": "Nucleoside triphosphate biosynthetic process",
+     "q": 0.09997784242073661,
+     "hits_in_term": 23,
+     "term_tested": 25
+    }
+   ]
+  },
+  {
+   "contrast": "GSE312143:GW_ACOC_lineage_vs_HSPC",
+   "label": "HSPC vs mature-lineage representation in vivo",
+   "tested": 2744,
+   "hits": 13,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Host-mediated activation of viral transcription",
+     "q": 7.19537558441537e-05,
+     "hits_in_term": 3,
+     "term_tested": 6
+    },
+    {
+     "term": "Host-mediated perturbation of viral transcription",
+     "q": 7.19537558441537e-05,
+     "hits_in_term": 3,
+     "term_tested": 8
+    },
+    {
+     "term": "Host-mediated activation of viral process",
+     "q": 7.19537558441537e-05,
+     "hits_in_term": 3,
+     "term_tested": 8
+    },
+    {
+     "term": "Host-mediated perturbation of viral process",
+     "q": 0.0003450504104712355,
+     "hits_in_term": 3,
+     "term_tested": 14
+    },
+    {
+     "term": "Host-mediated perturbation of symbiont process",
+     "q": 0.0008245164023768147,
+     "hits_in_term": 3,
+     "term_tested": 20
+    }
+   ]
+  },
+  {
+   "contrast": "GSE312143:GW_DTKP_lineage_vs_HSPC",
+   "label": "GSE312143:GW_DTKP_lineage_vs_HSPC",
+   "tested": 1847,
+   "hits": 7,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Glycerophospholipid biosynthetic process",
+     "q": 0.037806542091214354,
+     "hits_in_term": 2,
+     "term_tested": 71
+    },
+    {
+     "term": "Glycerolipid biosynthetic process",
+     "q": 0.037806542091214354,
+     "hits_in_term": 2,
+     "term_tested": 73
+    },
+    {
+     "term": "Phospholipid biosynthetic process",
+     "q": 0.037806542091214354,
+     "hits_in_term": 2,
+     "term_tested": 82
+    },
+    {
+     "term": "Glycerophospholipid metabolic process",
+     "q": 0.037806542091214354,
+     "hits_in_term": 2,
+     "term_tested": 85
+    }
+   ]
+  },
+  {
+   "contrast": "GSE312143:GW_SP_lineage_vs_HSPC",
+   "label": "GSE312143:GW_SP_lineage_vs_HSPC",
+   "tested": 2334,
+   "hits": 17,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Regulation of biomineral tissue development",
+     "q": 0.01657767835314418,
+     "hits_in_term": 2,
+     "term_tested": 9
+    },
+    {
+     "term": "Regulation of myoblast differentiation",
+     "q": 0.01657767835314418,
+     "hits_in_term": 2,
+     "term_tested": 9
+    },
+    {
+     "term": "Positive regulation of neuron apoptotic process",
+     "q": 0.020002524766734312,
+     "hits_in_term": 2,
+     "term_tested": 12
+    },
+    {
+     "term": "Host-mediated perturbation of symbiont process",
+     "q": 0.030176025450797228,
+     "hits_in_term": 2,
+     "term_tested": 19
+    },
+    {
+     "term": "Modulation of process of another organism",
+     "q": 0.030176025450797228,
+     "hits_in_term": 2,
+     "term_tested": 19
+    }
+   ]
+  },
+  {
+   "contrast": "GSE312143:GW_TMM_lineage_vs_HSPC",
+   "label": "GSE312143:GW_TMM_lineage_vs_HSPC",
+   "tested": 1748,
+   "hits": 11,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Phagocytosis",
+     "q": 0.012357530251289713,
+     "hits_in_term": 2,
+     "term_tested": 16
+    },
+    {
+     "term": "Small GTPase-mediated signal transduction",
+     "q": 0.06538910170619337,
+     "hits_in_term": 2,
+     "term_tested": 66
+    },
+    {
+     "term": "Actin filament organization",
+     "q": 0.06538910170619337,
+     "hits_in_term": 2,
+     "term_tested": 68
+    }
+   ]
+  },
+  {
+   "contrast": "GSE312143:GW_U2_lineage_vs_HSPC",
+   "label": "GSE312143:GW_U2_lineage_vs_HSPC",
+   "tested": 1513,
+   "hits": 5,
+   "eligible": true,
+   "top": [
+    {
+     "term": "Flagellated sperm motility",
+     "q": 0.005640031694798696,
+     "hits_in_term": 2,
+     "term_tested": 32
+    },
+    {
+     "term": "Sperm motility",
+     "q": 0.005640031694798696,
+     "hits_in_term": 2,
+     "term_tested": 32
+    },
+    {
+     "term": "Cilium movement involved in cell motility",
+     "q": 0.005640031694798696,
+     "hits_in_term": 2,
+     "term_tested": 33
+    },
+    {
+     "term": "Cilium or flagellum-dependent cell motility",
+     "q": 0.005640031694798696,
+     "hits_in_term": 2,
+     "term_tested": 34
+    },
+    {
+     "term": "Cilium-dependent cell motility",
+     "q": 0.005640031694798696,
+     "hits_in_term": 2,
+     "term_tested": 34
+    }
+   ]
+  }
+ ]
+}

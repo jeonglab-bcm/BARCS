@@ -158,4 +158,5 @@ from it in the paper until every row used is checked.
 | `barcs_kg/unified.py`, `viz/layout.mjs` | the whole graph as JSON and GraphML, with a ForceAtlas2 layout |
 | `barcs_kg/export_viz.py` | inlines the page's data into `viz/explorer.template.html` → `viz/explorer.html` |
 | `barcs_kg/similarity.py` | screen-to-screen profile correlation (not in the build; confounded by fitness, see above) |
+| `explore/maps.py` | exploratory UMAP / t-SNE / PCA maps of screens and genes (not in the build); results in [`explore/maps/`](explore/maps/README.md) |
 | `barcs_kg/tools.py` | agent tools (JSON in, JSON out) |
