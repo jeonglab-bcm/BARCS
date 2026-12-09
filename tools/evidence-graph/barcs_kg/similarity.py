@@ -1,6 +1,10 @@
 """Condition similarity: which screens report the same gene-level signal.
 
-    uv run python -m barcs_kg.similarity build/barcs_kg.sqlite reports build/similarity.json
+    uv run python -m barcs_kg.similarity build/barcs_kg.sqlite reports build/similarity.json [z|estimate|shrunk]
+
+The optional last argument picks the per-gene score (gene_scores): the signed z
+of the p-value (default), BARCS's estimate, or the estimate shrunk by its
+standard error.
 
 Not hit-list overlap. Every gene a contrast tested carries a signed z, so a pair
 is judged on its whole genome-wide profile instead of on two FDR thresholds.
@@ -139,7 +143,39 @@ def library(contrast, con):
     return hits[0] if len(hits) == 1 else None
 
 
-def run(db, reports, out):
+SCORES = ("z", "estimate", "shrunk")
+
+
+def gene_scores(best, score):
+    """One contrast's per-gene score from {protein: (signed z, estimate)}.
+
+    z         signed inverse-normal of the p-value: effect and precision together.
+    estimate  BARCS's gene-level coefficient (log odds of guide abundance), the
+              effect size alone.
+    shrunk    the estimate shrunk toward zero by its standard error,
+              est * tau2 / (tau2 + se2), with se = |est| / |z| and tau2, the
+              spread of true effects in this contrast, by method of moments
+              (variance of the estimates minus their mean squared error).
+              Large precise effects keep their size; noisy ones are pulled in.
+    """
+    if score == "z":
+        return {s: z for s, (z, _) in best.items()}
+    if score == "estimate":
+        return {s: est for s, (_, est) in best.items()}
+    est = np.array([e for _, e in best.values()])
+    z = np.array([zz for zz, _ in best.values()])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        se2 = np.where(np.abs(z) > 1e-8, (est / z) ** 2, np.nan)
+    ok = np.isfinite(se2)
+    se2 = np.where(ok, se2, np.nanmedian(se2))   # z of 0: no SE from the p-value; use the typical one
+    tau2 = max(float(np.var(est) - np.mean(se2)), 1e-3 * float(np.var(est)))
+    shrunk = est * tau2 / (tau2 + se2)
+    return dict(zip(best, shrunk.tolist()))
+
+
+def run(db, reports, out, score="z"):
+    if score not in SCORES:
+        raise SystemExit(f"score must be one of {SCORES}")
     con = sqlite3.connect(db)
     from barcs_kg.analyses import Graph
     g = Graph(con)
@@ -153,16 +189,16 @@ def run(db, reports, out):
     for c in g.contrast.values():
         if not c["eligible"] or c["taxon"] not in TAXA or not g.res.get(c["cid"]):
             continue
-        v = {}
+        best = {}   # protein -> (z, estimate) of its most significant element
         for s, (est, p, fdr, _) in g.res[c["cid"]].items():
             hs = human.get(g.name[s].upper())
-            if hs is None or p is None or hs in drop:
+            if hs is None or p is None or est is None or hs in drop:
                 continue
             z = -norm.ppf(max(p, 1e-300) / 2) * (1.0 if est > 0 else -1.0)
-            if hs not in v or abs(z) > abs(v[hs]):
-                v[hs] = z
-        if len(v) >= MIN_GENES:
-            profiles[c["cid"]] = v
+            if hs not in best or abs(z) > abs(best[hs][0]):
+                best[hs] = (z, est)
+        if len(best) >= MIN_GENES:
+            profiles[c["cid"]] = gene_scores(best, score)
 
     cids = sorted(profiles)
     proteins = sorted({s for v in profiles.values() for s in v})
@@ -320,7 +356,7 @@ def run(db, reports, out):
                       "same_library_pairs": int(len(sl)), "diff_library_pairs": int(len(dl)),
                       "median_abs_r_same_library": float(np.median(sl)) if len(sl) else None,
                       "median_abs_r_diff_library": float(np.median(dl)) if len(dl) else None}},
-        "params": {"min_shared": MIN_SHARED, "fitness_contrasts": [cids[j] for j in fit_cols],
+        "params": {"score": score, "min_shared": MIN_SHARED, "fitness_contrasts": [cids[j] for j in fit_cols],
                    "frequent_hitters_dropped": len(drop), "genes": len(proteins)},
     }
     np.save(f"{out}.npy", np.stack([r, n]))
@@ -330,5 +366,5 @@ def run(db, reports, out):
 
 
 if __name__ == "__main__":
-    res = run(*sys.argv[1:4])
+    res = run(*sys.argv[1:5])
     print(json.dumps({k: res[k] for k in ("null", "check", "params")}, indent=2))

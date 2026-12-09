@@ -1,0 +1,83 @@
+{
+ "screens": 161,
+ "papers": 93,
+ "pairs": 12880,
+ "pairs_unscored_set_to_r0": 1322,
+ "pairs_negative_r": 5692,
+ "median_r": {
+  "same_paper": 0.017,
+  "other_papers": 0.0
+ },
+ "same_paper_closer_auc": 0.718,
+ "areas": {
+  "cell_biology": 20,
+  "development": 18,
+  "cancer": 53,
+  "physiology": 5,
+  "infection": 20,
+  "immunology": 41,
+  "methods": 4
+ },
+ "agreement_in_distance": {
+  "area": {
+   "observed": 0.226,
+   "shuffled_mean": 0.21,
+   "shuffled_95": 0.263,
+   "p": 0.3047
+  },
+  "selection": {
+   "observed": 0.266,
+   "shuffled_mean": 0.253,
+   "shuffled_95": 0.319,
+   "p": 0.3646
+  },
+  "species": {
+   "observed": 0.64,
+   "shuffled_mean": 0.705,
+   "shuffled_95": 0.791,
+   "p": 0.8611
+  }
+ },
+ "agreement_in_layout": {
+  "UMAP seed 7": {
+   "observed": 0.201,
+   "shuffled_mean": 0.211,
+   "shuffled_95": 0.261,
+   "p": 0.5974
+  },
+  "t-SNE seed 7": {
+   "observed": 0.175,
+   "shuffled_mean": 0.21,
+   "shuffled_95": 0.257,
+   "p": 0.9021
+  },
+  "UMAP seed 11": {
+   "observed": 0.235,
+   "shuffled_mean": 0.21,
+   "shuffled_95": 0.256,
+   "p": 0.1888
+  },
+  "t-SNE seed 11": {
+   "observed": 0.211,
+   "shuffled_mean": 0.21,
+   "shuffled_95": 0.257,
+   "p": 0.4735
+  },
+  "UMAP seed 23": {
+   "observed": 0.225,
+   "shuffled_mean": 0.211,
+   "shuffled_95": 0.262,
+   "p": 0.3217
+  },
+  "t-SNE seed 23": {
+   "observed": 0.231,
+   "shuffled_mean": 0.21,
+   "shuffled_95": 0.257,
+   "p": 0.2268
+  }
+ },
+ "pcoa_variance_share": [
+  0.039,
+  0.0165
+ ]
+}
