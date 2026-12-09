@@ -1,16 +1,22 @@
 """Screen map: do screens of similar biology give similar gene-level profiles?
 
     cd tools/evidence-graph
-    uv run python -m barcs_kg.similarity build/barcs_kg.sqlite reports build/similarity.json
-    uv run --with umap-learn --with scikit-learn --with plotly --with kaleido \\
-        python explore/maps.py [build/similarity.json] [explore/maps]
+    for s in z estimate shrunk; do
+      uv run python -m barcs_kg.similarity build/barcs_kg.sqlite reports build/similarity_$s.json $s
+      uv run --with umap-learn --with scikit-learn --with plotly --with kaleido \\
+          python explore/maps.py build/similarity_$s.json build/maps_$s
+    done
+
+explore/maps/ holds the shrunk run (pictures and maps_stats.json) and the
+stats of the other two (maps_stats_z.json, maps_stats_estimate.json).
 
 Exploratory; not part of build.sh. One point per eligible primary contrast,
 coloured by the biology area of its series (curation/screen_areas.tsv).
 
 Distance is 1 - r, where r is similarity.py's correlation of two screens'
-fitness-removed profiles (signed z, inverse-normal per contrast, frequent
-hitters dropped, fitness axis regressed out). It runs from 0 to 2, so a negative
+fitness-removed profiles (one score per gene: the p-value's signed z, BARCS's
+estimate, or the estimate shrunk by its standard error; inverse-normal per
+contrast, frequent hitters dropped, fitness axis regressed out). It runs from 0 to 2, so a negative
 correlation counts as further apart than no correlation. Pairs that
 similarity.py does not score (fewer than its minimum of shared genes) get r = 0.
 
