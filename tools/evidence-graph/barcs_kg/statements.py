@@ -155,6 +155,22 @@ def read_readout_targets(path):
         return {r["readout"]: r for r in rows}
 
 
+def check_readout_targets(targets):
+    """Stop the build if labels merged into one readout disagree, or two readouts share an id."""
+    shared = ("kind", "measures", "pathway", "pathway_sign")
+    first, names = {}, {}
+    for label, t in targets.items():
+        name = t["canonical_readout"]
+        key = tuple((t[f] or "").strip() for f in shared)
+        if first.setdefault(name, (label, key))[1] != key:
+            raise SystemExit(f"readout_target.tsv: {label!r} and {first[name][0]!r} merge into "
+                             f"{name!r} but differ in {', '.join(shared)}")
+        sid = slug(name)
+        if names.setdefault(sid, name) != name:
+            raise SystemExit(f"readout_target.tsv: {name!r} and {names[sid]!r} "
+                             f"both get the id phenotype:readout:{sid}")
+
+
 def build(db, reports, curation, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -199,6 +215,7 @@ def build(db, reports, curation, out):
     missing = sorted({c["readout"] for c in contrasts.values() if c["readout"]} - set(targets))
     if missing:
         raise SystemExit("readouts missing from curation/readout_target.tsv: " + "; ".join(missing))
+    check_readout_targets(targets)
     measured = set()
     for cid, c in contrasts.items():
         if f"gse:{c['gse']}" not in nodes:   # a series has several contrasts, one publication
