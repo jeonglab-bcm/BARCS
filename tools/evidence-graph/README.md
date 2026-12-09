@@ -72,7 +72,7 @@ property of the contrast, not an edge type, so every modality shares one schema.
 | Node | One per |
 |---|---|
 | Publication, Series, Contrast | PMID, GEO series, primary contrast |
-| Phenotype | `guide_abundance`: primary contrast (its two conditions); `curated_readout`: readout shared by the contrasts that have one (80) |
+| Phenotype | `guide_abundance`: primary contrast (its two conditions); `curated_readout`: readout shared by the contrasts that have one (80 contrasts, 56 readouts after merging synonyms in `curation/readout_target.tsv`) |
 | Gene | taxon and symbol (`gene:9606:IFNGR1`); no orthology folding |
 | Finding | element called at FDR < 0.10 in a primary contrast |
 | PaperClaim | gene a paper named, with its `claim_audit` status |
@@ -81,7 +81,8 @@ Edges: Finding `perturbs` Gene, Finding `observes` Phenotype (its contrast's
 guide-abundance phenotype with the direction, and the curated readout with the
 effect the sign means, where there is one), Finding `measured_in` Contrast,
 Contrast `part_of` Series `published_in` Publication, Contrast `has_phenotype`
-and `has_readout` Phenotype,
+and `has_readout` Phenotype, Phenotype `measures` Gene (a curated readout that is
+the gene's product or a reporter of it, e.g. surface CD25 → IL2RA),
 PaperClaim `made_in` Contrast and `about` Gene, Finding `calls_claimed_gene`
 PaperClaim (BARCS calls the gene the paper named; sign not compared, claims
 carry no direction, so this is not agreement). STRING is deliberately not an
@@ -105,6 +106,15 @@ The same graph, three ways:
   dropped, since they are not about every hit. Readouts are unreviewed drafts.
 - `reports/barcs_findings.gmt`: Enrichr-style gene sets, one per eligible
   primary contrast and direction, 5–500 genes, each species' own symbols.
+
+`curation/readout_target.tsv` has one row per curated readout label: the
+canonical name it shares with readouts that measure the same thing (conditions
+such as sort round or co-drug stay on the Contrast), its kind (`gene_level`,
+`reporter`, `pathway_activity`, `process`), the genes it measures, and for
+pathway readouts the pathway and whether a higher readout means more or less of
+its activity. The build stops if a curated readout is missing from it. The
+pathway columns are recorded for the pathway layer and do not make edges yet.
+The table is an unreviewed draft.
 
 ### Looking at the graph
 

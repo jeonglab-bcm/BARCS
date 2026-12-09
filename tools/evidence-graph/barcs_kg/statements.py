@@ -15,7 +15,10 @@ Nodes
   Phenotype     guide_abundance: one per contrast, the relative guide abundance between
                 its two conditions (what every screen measures);
                 curated_readout: the biological readout, shared by the contrasts that
-                have one (80)
+                have one (80). Labels that measure the same thing share one node, named
+                in curation/readout_target.tsv, which also gives its kind (gene_level,
+                reporter, pathway_activity, process) and, for a pathway readout, the
+                pathway and its sign
   Gene          taxon-qualified symbol ("9606:IFNGR1"); one node per symbol ignoring case,
                 no orthology folding. Controls, multi-target guides and
                 spreadsheet-mangled symbols annotated as genes are left out (NOT_A_GENE)
@@ -28,6 +31,8 @@ Edges (all directed)
   Contrast    -has_phenotype->   Phenotype    (its guide_abundance phenotype)
   Contrast    -has_readout->     Phenotype    (its curated_readout, if any)
   Finding     -measured_in->     Contrast
+  Phenotype   -measures->        Gene         (curated readout that is the gene's product or a
+                                               reporter of it; a higher readout means more of it)
   Finding     -observes->        Phenotype    (guide_abundance: direction increased/decreased;
                                                curated_readout: the effect the sign means)
   Finding     -perturbs->        Gene         (element is the gene or its promoter)
@@ -139,6 +144,33 @@ def clean_symbol(sym):
     return sym, None
 
 
+def slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def read_readout_targets(path):
+    """curation/readout_target.tsv: curated readout label -> canonical name, kind, target genes."""
+    with open(path) as fh:
+        rows = csv.DictReader((line for line in fh if not line.startswith("#")), delimiter="\t")
+        return {r["readout"]: r for r in rows}
+
+
+def check_readout_targets(targets):
+    """Stop the build if labels merged into one readout disagree, or two readouts share an id."""
+    shared = ("kind", "measures", "pathway", "pathway_sign")
+    first, names = {}, {}
+    for label, t in targets.items():
+        name = t["canonical_readout"]
+        key = tuple((t[f] or "").strip() for f in shared)
+        if first.setdefault(name, (label, key))[1] != key:
+            raise SystemExit(f"readout_target.tsv: {label!r} and {first[name][0]!r} merge into "
+                             f"{name!r} but differ in {', '.join(shared)}")
+        sid = slug(name)
+        if names.setdefault(sid, name) != name:
+            raise SystemExit(f"readout_target.tsv: {name!r} and {names[sid]!r} "
+                             f"both get the id phenotype:readout:{sid}")
+
+
 def build(db, reports, curation, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -179,7 +211,12 @@ def build(db, reports, curation, out):
     for p in con.execute("SELECT pmid, title, journal, published_date FROM publication"):
         node(f"pmid:{p['pmid']}", "Publication", label=p["title"] or p["pmid"],
              journal=p["journal"], date=p["published_date"])
-    readout_ids = {}
+    targets = read_readout_targets(Path(curation) / "readout_target.tsv")
+    missing = sorted({c["readout"] for c in contrasts.values() if c["readout"]} - set(targets))
+    if missing:
+        raise SystemExit("readouts missing from curation/readout_target.tsv: " + "; ".join(missing))
+    check_readout_targets(targets)
+    measured = set()
     for cid, c in contrasts.items():
         if f"gse:{c['gse']}" not in nodes:   # a series has several contrasts, one publication
             node(f"gse:{c['gse']}", "Series", label=c["gse"], model=c["model_text"],
@@ -195,12 +232,26 @@ def build(db, reports, curation, out):
         edges.append((f"contrast:{cid}", "has_phenotype", c["abundance_pid"], {}))
         c["readout_pid"] = None
         if c["readout"]:
-            pid = readout_ids.setdefault(c["readout"], f"phenotype:{len(readout_ids) + 1}")
-            node(pid, "Phenotype", label=c["readout"], phenotype_type="curated_readout")
+            t = targets[c["readout"]]
+            pid = "phenotype:readout:" + slug(t["canonical_readout"])
+            node(pid, "Phenotype", label=t["canonical_readout"], phenotype_type="curated_readout",
+                 readout_kind=t["kind"], pathway=t["pathway"] or None,
+                 pathway_sign=t["pathway_sign"] or None, curated_labels=[])
+            if c["readout"] not in nodes[pid]["curated_labels"]:
+                nodes[pid]["curated_labels"].append(c["readout"])
+            for sym in filter(None, t["measures"].split(";")):
+                gid = gene(c["taxon"], sym.strip())
+                if (pid, gid) not in measured:
+                    measured.add((pid, gid))
+                    edges.append((pid, "measures", gid, {"readout_kind": t["kind"]}))
             c["readout_pid"] = pid
             edges.append((f"contrast:{cid}", "has_readout", pid,
                           {"positive_means": c["positive_estimate_means"],
                            "curated_by": c["curated_by"]}))
+
+    for n in nodes.values():
+        if isinstance(n.get("curated_labels"), list):
+            n["curated_labels"] = "; ".join(n["curated_labels"])
 
     # paper claims, scored by analyses.claim_audit
     named = defaultdict(set)   # contrast -> upper symbols the paper named
