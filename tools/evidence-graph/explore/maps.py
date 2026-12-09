@@ -1,367 +1,187 @@
-"""Exploratory maps of BARCS screens and genes (UMAP, t-SNE, PCA). Not part of build.sh.
+"""Screen map: do screens of similar biology give similar gene-level profiles?
 
     cd tools/evidence-graph
     uv run python -m barcs_kg.similarity build/barcs_kg.sqlite reports build/similarity.json
-    PYTHONPATH=. uv run --with umap-learn --with scikit-learn --with plotly --with kaleido \\
-        python explore/maps.py build/barcs_kg.sqlite reports build/similarity.json explore/maps
+    uv run --with umap-learn --with scikit-learn --with plotly --with kaleido \\
+        python explore/maps.py [build/similarity.json] [explore/maps]
 
-1. Screens: UMAP / t-SNE on similarity.py's permutation-calibrated z, coloured by
-   biology area (curation/screen_areas.tsv), same-paper pairs drawn as lines as a
-   positive control; PCA of the fitness-removed profiles alongside.
-2. Genes: recurrent non-essential hits (hit in >= 2 papers), known modules
-   highlighted; small complexes and pathways scored for co-clustering against
-   random gene sets of the same sizes.
-3. Development: per-screen GO:BP enrichment over each screen's own tested genes.
+Exploratory; not part of build.sh. One point per eligible primary contrast,
+coloured by the biology area of its series (curation/screen_areas.tsv).
 
-The gene matrix follows similarity.py: signed z from p, inverse-normal per
-contrast, frequent hitters dropped, fitness axis regressed out.
+Distance is 1 - r, where r is similarity.py's correlation of two screens'
+fitness-removed profiles (signed z, inverse-normal per contrast, frequent
+hitters dropped, fitness axis regressed out). It runs from 0 to 2, so a negative
+correlation counts as further apart than no correlation. Pairs that
+similarity.py does not score (fewer than its minimum of shared genes) get r = 0.
 
-The term scoring in 2 and all of 3 read the `term` and `gene_term` tables of the
-ontology layer (branch kelly/ontology-layer-review, not yet on main). On a
-database built without them those parts are skipped.
+Agreement is measured in that distance, not in a 2-D layout: for each screen,
+the share of its k nearest screens *from other papers* that have its area.
+The null shuffles areas between papers, so a paper's screens keep one label
+together. Same-paper pairs are the positive control: if they are not closer
+than other pairs, the distance is not working.
 """
-
-import csv, sqlite3, sys, json
-from collections import Counter, defaultdict
+import csv
+import json
+import sys
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
-from scipy.stats import norm, mannwhitneyu
-from sklearn.decomposition import PCA
-from sklearn.manifold import TSNE
-from sklearn.neighbors import NearestNeighbors
-import umap
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
+import umap
+from sklearn.manifold import TSNE
 
-from barcs_kg.analyses import Graph
-from barcs_kg.similarity import inverse_normal, TAXA, MIN_GENES
-
-DB, REPORTS, SIM, OUT = sys.argv[1:5]
-
-SEED = 7
-con = sqlite3.connect(DB)
-g = Graph(con)
-human = {n.upper(): s for s, n in g.name.items() if s.startswith("9606.")}
-rec = list(csv.DictReader(open(f"{REPORTS}/recurrence.tsv"), delimiter="\t"))
-drop = {human[r["gene"].upper()] for r in rec
-        if r["taxon"] == "9606" and float(r["q"]) < 0.05 and int(r["n_selection_classes"]) >= 3
-        and r["gene"].upper() in human}
-
-profiles = {}
-for c in g.contrast.values():
-    if not c["eligible"] or c["taxon"] not in TAXA or not g.res.get(c["cid"]):
-        continue
-    v = {}
-    for s, (est, p, fdr, _) in g.res[c["cid"]].items():
-        hs = human.get(g.name[s].upper())
-        if hs is None or p is None or hs in drop:
-            continue
-        z = -norm.ppf(max(p, 1e-300) / 2) * (1.0 if est > 0 else -1.0)
-        if hs not in v or abs(z) > abs(v[hs]):
-            v[hs] = z
-    if len(v) >= MIN_GENES:
-        profiles[c["cid"]] = v
-
-cids = sorted(profiles)
-proteins = sorted({s for v in profiles.values() for s in v})
-pidx = {p: i for i, p in enumerate(proteins)}
-X = np.zeros((len(proteins), len(cids))); M = np.zeros_like(X)
-for j, cid in enumerate(cids):
-    rows = np.fromiter((pidx[s] for s in profiles[cid]), int, len(profiles[cid]))
-    X[rows, j] = inverse_normal(np.fromiter(profiles[cid].values(), float, len(profiles[cid])))
-    M[rows, j] = 1.0
-
-fit_cols = [j for j, cid in enumerate(cids)
-            if g.contrast[cid]["selection"] == "fitness_time" and g.contrast[cid]["modality"] == "KO"
-            and g.contrast[cid]["taxon"] == 9606 and (g.contrast[cid]["genes"] or 0) >= 15000]
-cover, tot = M[:, fit_cols].sum(1), X[:, fit_cols].sum(1)
-fitness = np.divide(tot, cover, out=np.zeros(len(proteins)), where=cover > 0)
-R = X.copy()
-for j in range(len(cids)):
-    if j in fit_cols:
-        c2, t2 = cover - M[:, j], tot - X[:, j]
-        axis, ok = np.divide(t2, c2, out=np.zeros(len(proteins)), where=c2 > 0), c2 >= 2
-    else:
-        axis, ok = fitness, cover >= 2
-    m = (M[:, j] > 0) & ok
-    if m.sum() < MIN_GENES:
-        R[:, j] = 0; continue
-    a, x = axis[m], X[m, j]
-    beta = np.dot(a - a.mean(), x - x.mean()) / max(np.dot(a - a.mean(), a - a.mean()), 1e-9)
-    R[m, j] = x - beta * (a - a.mean()); R[~m, j] = 0
-R *= M
-print(f"matrix: {len(proteins)} genes x {len(cids)} eligible contrasts, {len(fit_cols)} define fitness axis")
-
-from scipy.stats import hypergeom
-OUT = Path(OUT); OUT.mkdir(parents=True, exist_ok=True)
+BASE = Path(__file__).resolve().parents[1]
+SIM = Path(sys.argv[1]) if len(sys.argv) > 1 else BASE / "build" / "similarity.json"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else BASE / "explore" / "maps"
 SEEDS = (7, 11, 23)
-stats = {}
+K = 5
+N_SHUFFLE = 1000
+PAL = ["#2a6fdb", "#e3622f", "#1f9e77", "#c03a8e", "#8a6d00", "#6a51a3", "#0f8fa8"]
 
-PAL = ["#2a6fdb", "#e3622f", "#1f9e77", "#c03a8e", "#8a6d00", "#6a51a3", "#0f8fa8", "#b5402a",
-       "#5a8f29", "#9c6ade", "#d18a00", "#4c4c4c"]
 
-def knn_fold(E, labels, k=8, n_shuffle=200, metric="euclidean"):
-    labels = np.asarray(labels)
-    nn = NearestNeighbors(n_neighbors=k + 1, metric=metric).fit(E).kneighbors(E, return_distance=False)[:, 1:]
-    obs = (labels[nn] == labels[:, None]).mean()
+def read_tsv(path):
+    with open(path) as fh:
+        return list(csv.DictReader((line for line in fh if not line.startswith("#")), delimiter="\t"))
+
+
+def distance_matrix(sim):
+    n = len(sim["contrasts"])
+    r = np.zeros((n, n))
+    scored = np.zeros((n, n), bool)
+    for p in sim["pairs"]:
+        r[p["a"], p["b"]] = r[p["b"], p["a"]] = p["r"]
+        scored[p["a"], p["b"]] = scored[p["b"], p["a"]] = True
+    np.fill_diagonal(scored, True)
+    d = 1.0 - r
+    np.fill_diagonal(d, 0.0)
+    return d, scored
+
+
+def agreement(d, labels, paper, k=K):
+    """Share of each screen's k nearest other-paper screens with the same label, averaged."""
+    labels, paper = np.asarray(labels), np.asarray(paper)
+    hits = []
+    for i in range(len(labels)):
+        other = np.flatnonzero(paper != paper[i])
+        nn = other[np.argsort(d[i, other], kind="stable")[:k]]
+        hits.append(nn)
+    nn = np.array(hits)
+
+    def score(lab):
+        return float((lab[nn] == lab[:, None]).mean())
+
+    obs = score(labels)
+    papers = sorted(set(paper))
+    per_paper = {p: labels[paper == p][0] for p in papers}
     rng = np.random.default_rng(1)
-    null = np.array([(l[nn] == l[:, None]).mean() for l in (rng.permutation(labels) for _ in range(n_shuffle))])
-    return dict(observed=float(obs), shuffled=float(null.mean()), p=float((np.sum(null >= obs) + 1) / (n_shuffle + 1)))
+    null = []
+    for _ in range(N_SHUFFLE):
+        perm = dict(zip(papers, rng.permutation([per_paper[p] for p in papers])))
+        null.append(score(np.array([perm[p] for p in paper])))
+    null = np.array(null)
+    return {"observed": round(obs, 3), "shuffled_mean": round(float(null.mean()), 3),
+            "shuffled_95": round(float(np.quantile(null, 0.95)), 3),
+            "p": round(float((np.sum(null >= obs) + 1) / (N_SHUFFLE + 1)), 4)}
 
-# ============ 1. screens ============
-sim = json.load(open(SIM))
-scids = [c["id"] for c in sim["contrasts"]]
-n = len(scids)
-Z = np.zeros((n, n)); has = np.zeros((n, n), bool)
-same_paper = []
-for p in sim["pairs"]:
-    Z[p["a"], p["b"]] = Z[p["b"], p["a"]] = p["z"]; has[p["a"], p["b"]] = has[p["b"], p["a"]] = True
-    if p["same_paper"]:
-        same_paper.append((p["a"], p["b"]))
-D = np.where(has, 1.0 / (1.0 + np.clip(Z, 0, None)), 1.0)
-np.fill_diagonal(D, 0)
 
-area = {}
-for line in open("curation/screen_areas.tsv"):
-    if line.startswith("#") or line.startswith("gse"):
-        continue
-    f = line.rstrip("\n").split("\t")
-    if len(f) >= 2:
-        area[f[0]] = f[1]
-ann = {r[0]: r[1] for r in con.execute("SELECT contrast_id, readout FROM contrast_annotation")}
-labels_tsv = {r["contrast_id"]: r["label"] for r in csv.DictReader(open("curation/screen_labels.tsv"), delimiter="\t")}
-SPECIES = {9606: "human", 10090: "mouse", 10116: "rat", 9913: "cow"}
-smeta = []
-for cid in scids:
-    c = g.contrast[cid]
-    smeta.append(dict(cid=cid, area=area.get(c["gse"], "unassigned"), modality=c["modality"],
-                      selection=c["selection"], species=SPECIES.get(c["taxon"], str(c["taxon"])),
-                      pmid=c["pmid"], label=ann.get(cid) or labels_tsv.get(cid) or cid))
+def auc(closer, further):
+    """P(a value from `closer` is below one from `further`), ties counted half."""
+    from scipy.stats import mannwhitneyu
+    return float(1 - mannwhitneyu(closer, further).statistic / (len(closer) * len(further)))
 
-semb = {}
-for s in SEEDS:
-    semb[("UMAP", s)] = umap.UMAP(metric="precomputed", n_neighbors=10, min_dist=0.4, random_state=s).fit_transform(D)
-    semb[("t-SNE", s)] = TSNE(metric="precomputed", init="random", perplexity=12, random_state=s).fit_transform(D)
-# PCA on the screens' residual profiles (genes tested in most screens), for the readable axes
-cols = [cids.index(c) for c in scids]
-rows = M[:, cols].mean(1) >= 0.8
-Rs = R[rows][:, cols]
-Rs = (Rs - Rs.mean(0)) / np.maximum(Rs.std(0), 1e-9)
-pca = PCA(n_components=5, random_state=0).fit(Rs.T)
-spc = pca.transform(Rs.T)
-gl = [g.name[proteins[i]] for i in np.flatnonzero(rows)]
-pc_genes = {f"PC{k+1}": dict(var=float(pca.explained_variance_ratio_[k]),
-                             top_pos=[gl[i] for i in np.argsort(-pca.components_[k])[:12]],
-                             top_neg=[gl[i] for i in np.argsort(pca.components_[k])[:12]],
-                             top_screens=[smeta[i]["label"] for i in np.argsort(-np.abs(spc[:, k]))[:6]])
-            for k in range(3)}
-stats["screens"] = {"n": n, "pca": pc_genes, "knn": {}}
-for (meth, s), E in semb.items():
-    for f in ("area", "selection", "species", "pmid"):
-        stats["screens"]["knn"][f"{meth} seed{s} {f}"] = knn_fold(E, [m[f] for m in smeta])
-# same-paper check in layout space: median distance same-paper vs all pairs
-for (meth, s), E in semb.items():
-    d_all = np.linalg.norm(E[:, None] - E[None], axis=-1)
-    sp = np.median([d_all[a, b] for a, b in same_paper]); al = np.median(d_all[np.triu_indices(n, 1)])
-    stats["screens"][f"{meth} seed{s} same_paper_distance_ratio"] = float(sp / al)
 
-def screen_fig(E, title, fname, color="area"):
+def pcoa(d):
+    n = len(d)
+    j = np.eye(n) - 1.0 / n
+    b = -0.5 * j @ (d ** 2) @ j
+    w, v = np.linalg.eigh(b)
+    order = np.argsort(w)[::-1]
+    w, v = w[order], v[:, order]
+    share = w[:2] / w[w > 0].sum()
+    return v[:, :2] * np.sqrt(np.maximum(w[:2], 0)), share
+
+
+def figure(coords, meta, same_paper, title, name):
     fig = go.Figure()
     for a, b in same_paper:
-        fig.add_trace(go.Scatter(x=E[[a, b], 0], y=E[[a, b], 1], mode="lines", showlegend=False,
+        fig.add_trace(go.Scatter(x=coords[[a, b], 0], y=coords[[a, b], 1], mode="lines", showlegend=False,
                                  line=dict(color="rgba(120,120,120,0.35)", width=1), hoverinfo="skip"))
-    order = [l for l, _ in Counter(m[color] for m in smeta).most_common()]
-    for i, l in enumerate(order):
-        idx = [k for k, m in enumerate(smeta) if m[color] == l]
+    for i, (area, _) in enumerate(Counter(m["area"] for m in meta).most_common()):
+        idx = [k for k, m in enumerate(meta) if m["area"] == area]
         fig.add_trace(go.Scatter(
-            x=E[idx, 0], y=E[idx, 1], mode="markers+text", name=l,
-            marker=dict(size=10, color=PAL[i % len(PAL)], symbol=["circle", "square", "diamond", "triangle-up"][
-                0], line=dict(width=0.5, color="white")),
-            text=[smeta[k]["label"][:28] for k in idx], textposition="top center", textfont=dict(size=7, color="#555"),
-            hovertext=[f"{smeta[k]['cid']}<br>{smeta[k]['label']}<br>{smeta[k]['area']} · {smeta[k]['selection']} · "
-                       f"{smeta[k]['modality']} · {smeta[k]['species']}" for k in idx], hoverinfo="text"))
+            x=coords[idx, 0], y=coords[idx, 1], mode="markers+text", name=f"{area} ({len(idx)})",
+            marker=dict(size=10, color=PAL[i % len(PAL)], line=dict(width=0.5, color="white")),
+            text=[meta[k]["label"][:28] for k in idx], textposition="top center",
+            textfont=dict(size=7, color="#555"),
+            hovertext=[f"{meta[k]['id']}<br>{meta[k]['label']}<br>{meta[k]['area']} · {meta[k]['selection']} · "
+                       f"{meta[k]['modality']} · {meta[k]['species']} · PMID {meta[k]['pmid']}" for k in idx],
+            hoverinfo="text"))
     fig.update_layout(title=title, height=900, width=1200, template="plotly_white",
-                      xaxis=dict(showticklabels=False, title=""), yaxis=dict(showticklabels=False, title=""))
-    fig.write_html(OUT / f"{fname}.html", include_plotlyjs="cdn")
-    fig.write_image(OUT / f"{fname}.png", scale=2)
-
-screen_fig(semb[("UMAP", 7)], f"Screens ({n}): UMAP on permutation-calibrated similarity, coloured by biology area; "
-           "grey lines join screens from the same paper", "screens_umap_by_area")
-screen_fig(semb[("t-SNE", 7)], f"Screens ({n}): t-SNE on permutation-calibrated similarity, by biology area",
-           "screens_tsne_by_area")
-screen_fig(spc[:, :2], f"Screens: PCA of fitness-removed profiles (PC1 {pca.explained_variance_ratio_[0]:.0%}, "
-           f"PC2 {pca.explained_variance_ratio_[1]:.0%})", "screens_pca_by_area")
-
-# ============ 2. genes ============
-rec = list(csv.DictReader(open(f"{REPORTS}/recurrence.tsv"), delimiter="\t"))
-papers_hit = defaultdict(int); fit_prior = set()
-for r in rec:
-    hs = human.get(r["gene"].upper())
-    if hs:
-        papers_hit[hs] = max(papers_hit[hs], int(r["papers_hit"]))
-        if r["fitness_prior"] == "1":
-            fit_prior.add(hs)
-keep = np.array([i for i, p in enumerate(proteins)
-                 if papers_hit.get(p, 0) >= 2 and p not in fit_prior and p not in drop
-                 and M[i].mean() >= 0.3 and abs(fitness[i]) < 2])
-Gm = R[keep]
-Gm = Gm / np.maximum(np.linalg.norm(Gm, axis=1, keepdims=True), 1e-9)
-P = PCA(n_components=30, random_state=0).fit_transform(Gm)
-gsym = [g.name[proteins[i]] for i in keep]
-print(f"genes kept: {len(keep)}")
-
-MODULES = {
-    "IFN-γ / JAK-STAT": "IFNGR1 IFNGR2 JAK1 JAK2 STAT1 IRF1",
-    "Antigen presentation": "B2M TAP1 TAP2 TAPBP HLA-A HLA-B HLA-C NLRC5",
-    "Hippo": "NF2 LATS1 LATS2 AMOTL2 TAOK1 SAV1 MOB1A MOB1B PTPN14 YAP1 TEAD1 WWTR1",
-    "GATOR / mTORC1": "NPRL2 NPRL3 DEPDC5 MIOS WDR24 WDR59 SEH1L SZT2 KPTN ITFG2 RRAGA RRAGC LAMTOR1 LAMTOR2 LAMTOR3 LAMTOR4 LAMTOR5 RPTOR TSC1 TSC2",
-    "KEAP1-NRF2": "KEAP1 NFE2L2 CUL3",
-    "ER membrane complex": "EMC1 EMC2 EMC3 EMC4 MMGT1 EMC6 EMC7 EMC8 EMC9 EMC10",
-    "UFMylation": "UFM1 UFL1 UFC1 UBA5 DDRGK1 CDK5RAP3",
-    "HUSH": "TASOR MPHOSPH8 PPHLN1 MORC2 SETDB1",
-}
-sym_idx = {s.upper(): k for k, s in enumerate(gsym)}
-glabel = ["other"] * len(keep)
-present = {}
-for mname, genes in MODULES.items():
-    hit = [x for x in genes.split() if x in sym_idx]
-    present[mname] = hit
-    for x in hit:
-        glabel[sym_idx[x]] = mname
-
-HAS_TERMS = con.execute("SELECT count(*) FROM sqlite_master WHERE name IN ('term', 'gene_term')").fetchone()[0] == 2
-if not HAS_TERMS:
-    print("no term/gene_term tables (ontology layer): skipping term co-clustering and development enrichment")
-# smallest informative term per gene, for hover; complex/pathway co-clustering in PCA space
-tnames = {t: (nm, src, nt) for t, nm, src, nt in con.execute(
-    "SELECT term_id, name, source, n_tested FROM term WHERE taxon=9606 AND source IN ('Reactome','GO:CC') "
-    "AND n_tested BETWEEN 5 AND 40")} if HAS_TERMS else {}
-gterms = defaultdict(list)
-kept_sids = {proteins[i]: k for k, i in enumerate(keep)}
-for sid, t in (con.execute("SELECT string_id, term_id FROM gene_term WHERE string_id LIKE '9606.%'") if HAS_TERMS else []):
-    if t in tnames and sid in kept_sids:
-        gterms[t].append(kept_sids[sid])
-nn = NearestNeighbors(n_neighbors=11, metric="cosine").fit(P).kneighbors(P, return_distance=False)[:, 1:]
-term_rows = []
-for t, ks in gterms.items():
-    if len(ks) < 4:
-        continue
-    mask = np.zeros(len(keep), bool); mask[ks] = True
-    obs = mask[nn[mask]].mean(); exp = (mask.sum() - 1) / (len(keep) - 1)
-    term_rows.append((obs / exp, t, tnames[t][0], tnames[t][1], int(mask.sum()), float(obs)))
-term_rows.sort(reverse=True)
-fold = np.array([r[0] for r in term_rows], dtype=float)
-# null: random gene sets of the same sizes
-rng = np.random.default_rng(5)
-null_fold = []
-for _, _, _, _, size, _ in term_rows:
-    ks = rng.choice(len(keep), size, replace=False); mask = np.zeros(len(keep), bool); mask[ks] = True
-    null_fold.append(mask[nn[mask]].mean() / ((size - 1) / (len(keep) - 1)))
-stats["genes"] = {
-    "kept": int(len(keep)), "modules_present": present,
-    "terms_scored": len(term_rows),
-    "terms_fold_ge_5": int((fold >= 5).sum()), "random_sets_fold_ge_5": int((np.array(null_fold) >= 5).sum()),
-    "top_terms": [dict(term=r[2], source=r[3], members=r[4], fold=round(r[0], 1)) for r in term_rows[:30]],
-}
-best_term = {}
-for f, t, nm, src, size, _ in sorted(term_rows):
-    if f >= 5:
-        mask_ks = gterms[t]
-        for k in mask_ks:
-            best_term[k] = nm
-gemb = {}
-for s in SEEDS:
-    gemb[("UMAP", s)] = umap.UMAP(n_neighbors=15, min_dist=0.15, metric="cosine", random_state=s).fit_transform(P)
-gemb[("t-SNE", 7)] = TSNE(perplexity=30, init="pca", random_state=7).fit_transform(P)
-stats["genes"]["module_knn"] = {}
-for key, E in gemb.items():
-    lab = np.array(glabel)
-    nnE = NearestNeighbors(n_neighbors=6).fit(E).kneighbors(E, return_distance=False)[:, 1:]
-    stats["genes"]["module_knn"][f"{key[0]} seed{key[1]}"] = {
-        m: round(float((lab[nnE[lab == m]] == m).mean()), 2) for m in MODULES if (lab == m).sum() >= 3}
-
-def gene_fig(E, title, fname):
-    fig = go.Figure()
-    other = [k for k, l in enumerate(glabel) if l == "other"]
-    fig.add_trace(go.Scattergl(x=E[other, 0], y=E[other, 1], mode="markers", name="other recurrent hits",
-                               marker=dict(size=4, color="#c8c8c8", opacity=0.6),
-                               text=[f"{gsym[k]}<br>{best_term.get(k, '')}" for k in other], hoverinfo="text"))
-    for i, mname in enumerate(MODULES):
-        idx = [k for k, l in enumerate(glabel) if l == mname]
-        if not idx: continue
-        fig.add_trace(go.Scatter(x=E[idx, 0], y=E[idx, 1], mode="markers+text", name=f"{mname} ({len(idx)})",
-                                 marker=dict(size=9, color=PAL[i % len(PAL)], line=dict(width=0.5, color="white")),
-                                 text=[gsym[k] for k in idx], textposition="top center", textfont=dict(size=8),
-                                 hoverinfo="text"))
-    fig.update_layout(title=title, height=850, width=1200, template="plotly_white",
                       xaxis=dict(showticklabels=False), yaxis=dict(showticklabels=False))
-    fig.write_html(OUT / f"{fname}.html", include_plotlyjs="cdn")
-    fig.write_image(OUT / f"{fname}.png", scale=2)
+    fig.write_html(OUT / f"{name}.html", include_plotlyjs="cdn")
+    fig.write_image(OUT / f"{name}.png", scale=1.3)
 
-gene_fig(gemb[("UMAP", 7)], f"Recurrent non-essential hits ({len(keep)} genes, hit in ≥2 papers): UMAP, "
-         "known modules highlighted", "genes_umap_modules")
-gene_fig(gemb[("t-SNE", 7)], f"Recurrent non-essential hits ({len(keep)} genes): t-SNE", "genes_tsne_modules")
-gene_fig(gemb[("UMAP", 23)], "Same genes, UMAP with another seed (stability check)", "genes_umap_modules_seed23")
 
-# ============ 3. development ============
-dev_gse = {gse for gse, a in area.items() if a == "development"} if HAS_TERMS else set()
-go_bp = {t: nm for t, nm in con.execute(
-    "SELECT term_id, name FROM term WHERE taxon=9606 AND source='GO:BP' AND n_proteins BETWEEN 10 AND 300")} if HAS_TERMS else {}
-term_genes = defaultdict(set)
-for sid, t in (con.execute("SELECT string_id, term_id FROM gene_term WHERE string_id LIKE '9606.%'") if HAS_TERMS else []):
-    if t in go_bp:
-        term_genes[t].add(sid)
-dev_rows, dev_tbl = [], {}
-for c in g.contrast.values():
-    if c["gse"] not in dev_gse or not c["primary"] or not g.res.get(c["cid"]):
-        continue
-    tested, hit = set(), set()
-    for s, (est, p, fdr, _) in g.res[c["cid"]].items():
-        hs = human.get(g.name[s].upper())
-        if hs is None: continue
-        tested.add(hs)
-        if fdr is not None and fdr < 0.10: hit.add(hs)
-    if len(hit) < 5: continue
-    N, K = len(tested), len(hit)
-    res_t = []
-    for t, gs in term_genes.items():
-        m = len(gs & tested)
-        if m < 5: continue
-        k = len(gs & hit)
-        if k < 2: continue
-        res_t.append((hypergeom.sf(k - 1, N, m, K), t, k, m))
-    if not res_t: continue
-    ps = np.array([r[0] for r in res_t]); o = np.argsort(ps)
-    q = np.minimum.accumulate((ps[o] * len(ps) / np.arange(1, len(ps) + 1))[::-1])[::-1]
-    top = [(min(1, q[i]), res_t[o[i]]) for i in range(len(o))]
-    label = ann.get(c["cid"]) or labels_tsv.get(c["cid"]) or c["cid"]
-    dev_tbl[c["cid"]] = {res_t[o[i]][1]: -np.log10(max(min(1, q[i]), 1e-12)) for i in range(len(o))}
-    dev_rows.append(dict(contrast=c["cid"], label=label, tested=N, hits=K, eligible=bool(c["eligible"]),
-                         top=[dict(term=go_bp[r[1]], q=float(qq), hits_in_term=r[2], term_tested=r[3])
-                              for qq, r in top[:5]]))
-stats["development"] = dev_rows
-sel_terms = []
-for d in dev_rows:
-    for x in d["top"][:3]:
-        if x["q"] < 0.05:
-            t = [k for k, v in go_bp.items() if v == x["term"]][0]
-            if t not in sel_terms: sel_terms.append(t)
-if sel_terms:
-    rows_c = [d["contrast"] for d in dev_rows]
-    H = np.array([[dev_tbl[c].get(t, 0) for t in sel_terms] for c in rows_c])
-    fig = go.Figure(go.Heatmap(z=H, x=[go_bp[t][:45] for t in sel_terms],
-                               y=[f"{d['label'][:40]} ({d['hits']}/{d['tested']})" for d in dev_rows],
-                               colorscale="Blues", colorbar=dict(title="−log10 q")))
-    fig.update_layout(title="Development screens: GO:BP terms enriched among hits (background = each screen's tested genes)",
-                      height=300 + 24 * len(rows_c), width=1300, template="plotly_white",
-                      xaxis=dict(tickangle=45, tickfont=dict(size=9)), yaxis=dict(tickfont=dict(size=9)),
-                      margin=dict(l=320, b=260))
-    fig.write_html(OUT / "development_term_heatmap.html", include_plotlyjs="cdn")
-    fig.write_image(OUT / "development_term_heatmap.png", scale=2)
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    sim = json.load(open(SIM))
+    area = {r["gse"]: r["area"] for r in read_tsv(BASE / "curation" / "screen_areas.tsv")}
+    label = {r["contrast_id"]: r["label"] for r in read_tsv(BASE / "curation" / "screen_labels.tsv")}
+    label |= {r["contrast_id"]: r["readout"] for r in read_tsv(BASE / "curation" / "contrast_readout.tsv")
+              if r["contrast_id"] not in label}
+    species = {9606: "human", 10090: "mouse", 10116: "rat", 9913: "cattle"}
+    meta = [{"id": c["id"], "pmid": c["pmid"], "area": area.get(c["id"].split(":")[0], "unassigned"),
+             "selection": c["selection"], "modality": c["modality"],
+             "species": species.get(c["taxon"], str(c["taxon"])), "label": label.get(c["id"], c["id"])}
+            for c in sim["contrasts"]]
+    paper = [m["pmid"] for m in meta]
+    d, scored = distance_matrix(sim)
+    n = len(meta)
+    iu = np.triu_indices(n, 1)
+    same = np.array([[paper[a] == paper[b] for b in range(n)] for a in range(n)])
+    same_paper = [(a, b) for a, b in zip(*iu) if same[a, b]]
 
-json.dump(stats, open(OUT / "maps_stats.json", "w"), indent=1, default=float)
-print(json.dumps({k: v for k, v in stats.items() if k != "development"}, indent=1, default=float)[:6000])
-for d in dev_rows:
-    print(f"{d['label'][:45]:45s} {d['hits']:5d}/{d['tested']:5d} elig={d['eligible']!s:5s} "
-          + " | ".join(f"{x['term'][:40]} q={x['q']:.1g}" for x in d["top"][:3]))
+    stats = {
+        "screens": n, "papers": len(set(paper)), "pairs": len(iu[0]),
+        "pairs_unscored_set_to_r0": int((~scored[iu]).sum()),
+        "pairs_negative_r": int(((d[iu] > 1) & scored[iu]).sum()),
+        "median_r": {"same_paper": round(float(1 - np.median(d[iu][same[iu]])), 3),
+                     "other_papers": round(float(1 - np.median(d[iu][~same[iu]])), 3)},
+        # r is small for nearly every pair, so compare ranks: how often a same-paper pair is
+        # closer than an other-paper pair (0.5 = no better than chance)
+        "same_paper_closer_auc": round(auc(d[iu][same[iu]], d[iu][~same[iu]]), 3),
+        "areas": dict(Counter(m["area"] for m in meta)),
+        "agreement_in_distance": {f: agreement(d, [m[f] for m in meta], paper)
+                                  for f in ("area", "selection", "species")},
+        "agreement_in_layout": {},
+    }
+
+    layouts = {}
+    for s in SEEDS:
+        layouts[f"UMAP seed {s}"] = umap.UMAP(metric="precomputed", n_neighbors=10, min_dist=0.4,
+                                              random_state=s).fit_transform(d)
+        layouts[f"t-SNE seed {s}"] = TSNE(metric="precomputed", init="random", perplexity=12,
+                                          random_state=s).fit_transform(d)
+    for name, xy in layouts.items():
+        dxy = np.linalg.norm(xy[:, None] - xy[None], axis=-1)
+        stats["agreement_in_layout"][name] = agreement(dxy, [m["area"] for m in meta], paper)
+    pc, share = pcoa(d)
+    stats["pcoa_variance_share"] = [round(float(x), 4) for x in share]
+
+    a = stats["agreement_in_distance"]["area"]
+    sub = (f"{n} screens from {stats['papers']} papers; distance 1 − r. Nearest {K} other-paper screens share "
+           f"the area {a['observed']:.0%} (papers shuffled: {a['shuffled_mean']:.0%}). Grey lines: same paper.")
+    figure(layouts["UMAP seed 7"], meta, same_paper, f"Screens by biology area, UMAP<br><sup>{sub}</sup>",
+           "screens_umap_by_area")
+    figure(layouts["t-SNE seed 7"], meta, same_paper, f"Screens by biology area, t-SNE<br><sup>{sub}</sup>",
+           "screens_tsne_by_area")
+    figure(pc, meta, same_paper,
+           f"Screens by biology area, PCoA (axis 1 {share[0]:.1%}, axis 2 {share[1]:.1%})<br><sup>{sub}</sup>",
+           "screens_pcoa_by_area")
+    json.dump(stats, open(OUT / "maps_stats.json", "w"), indent=1)
+    print(json.dumps(stats, indent=1))
+
+
+if __name__ == "__main__":
+    main()

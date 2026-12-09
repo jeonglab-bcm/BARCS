@@ -1,88 +1,57 @@
-# Exploratory maps: screens and genes
+# Screen map: do similar studies cluster?
 
-UMAP, t-SNE and PCA maps of BARCS results, made to see how much signal our
-screens share. **Exploratory, not part of `build.sh` or the graph.** Made by
-[`explore/maps.py`](../maps.py) (command in its docstring); numbers are in
+One point per screen (eligible primary contrast, 161 from 93 papers), coloured
+by the biology area of its series (`curation/screen_areas.tsv`). **Exploratory,
+not part of `build.sh` or the graph.** Made by [`explore/maps.py`](../maps.py)
+(command in its docstring); the numbers are in
 [`maps_stats.json`](maps_stats.json). The interactive `.html` versions (hover
-shows each point) are written next to the PNGs but not committed.
+shows each screen) are written next to the PNGs but not committed.
 
-Inputs follow `barcs_kg/similarity.py`: every gene a contrast tested gets a
-signed z, inverse-normal per contrast, frequent hitters dropped and the fitness
-axis regressed out, so "both screens deplete essential genes" does not make two
-screens look alike.
+## Distance
 
-## 1. Screens (161 eligible contrasts)
+**1 − r**, where r is `similarity.py`'s correlation between two screens'
+fitness-removed gene profiles: a signed z for every tested gene, inverse-normal
+per contrast, frequent hitters dropped, and the fitness axis regressed out, so
+"both screens deplete essential genes" does not make two screens look alike.
+The distance runs from 0 to 2, so a negative correlation counts as further apart
+than none.
 
-Distance is the permutation-calibrated similarity from `similarity.py`
-(block permutation over STRING components). Colour is the biology area from
-`curation/screen_areas.tsv`; grey lines join screens from the same paper.
+- 5,644 of the 12,880 pairs have a negative r and keep it.
+- 1,322 pairs are not scored by `similarity.py`, because they share fewer than
+  1,000 genes; they are set to r = 0 (distance 1).
+
+## Results
 
 ![Screens, UMAP](screens_umap_by_area.png)
 
 | Check | Result |
 |---|---|
-| Same-paper pairs vs a typical pair (positive control) | 4.3× closer in UMAP, 7.6–8.9× in t-SNE, across three seeds |
-| Nearest 8 neighbours share the biology area | 32.9% (21.5% after shuffling labels), p = 0.005 |
-| … share the selection class | 33.2% (23.9%) |
-| … come from the same paper | 8.7% (1.0%) |
-| PCA of the fitness-removed profiles | PC1 2.2%, PC2 1.5%, PC3 1.4% of the variance |
+| Positive control: a same-paper pair is closer than an other-paper pair | 71% of the time (50% = chance); median r 0.027 vs 0.000 |
+| **Area agreement:** nearest 5 screens from *other* papers share the screen's area | **26.6%**; areas shuffled between papers: 20.9% (95th percentile 26.1%), p = 0.04 |
+| Same test for selection class (sort, fitness, drug, …) | 28.2% vs 25.4%, p = 0.23 |
+| Same test for species | 65.7% vs 70.5%, p = 0.81 |
+| PCoA of the distance | axis 1 explains 4.6%, axis 2 1.8% |
 
-**Reading.** The measure works: screens from the same paper sit well
-together. Beyond that, screens share little. Biology area groups only
-modestly, and no axis dominates. The first three PCs are each driven by a
-handful of screens (NK-cell co-culture; gemcitabine + cisplatin; TGEV infection
-with CD25), not by a shared biology. A few papers (e.g. GSE284239) spread across
-the map, because their contrasts select for different things.
+Agreement is computed on the distances themselves, not on the 2-D layout.
+In the layouts it moves with the random seed (UMAP 23–30%, t-SNE 22–26% across
+three seeds), so read the pictures for orientation only.
 
-Also: [t-SNE](screens_tsne_by_area.png), [PCA](screens_pca_by_area.png).
+**Reading.**
+- The distance carries real signal: screens from the same paper are closer
+  than screens from different papers.
+- Screens of the same biology area are only slightly more alike than chance,
+  and the effect is at the edge of significance. Selection class and species
+  show none.
+- Correlations between screens are small for almost every pair (median r 0
+  across papers), so most of what a screen finds is specific to it.
 
-## 2. Genes (1,445 recurrent non-essential hits)
-
-Genes hit in ≥ 2 papers, not fitness genes or frequent hitters, embedded by
-their fitness-removed profiles across screens. Known modules are coloured.
-
-![Genes, UMAP](genes_umap_modules.png)
-
-| Check | Result |
-|---|---|
-| Small complexes and pathways (Reactome, GO:CC; 4–40 tested members) scored | 403 |
-| Members ≥ 5× enriched among each other's 10 nearest neighbours | **199 of 403** (32 for random gene sets of the same sizes) |
-| Strongest | EMC complex (111×), GATOR2 (72×), IFN-γ → MAPK (72×), TNFR1 → NF-κB (60×), core Mediator (58×) |
-| Module neighbours in UMAP (3 seeds) | IFN-γ/JAK-STAT 52–72%, EMC 47–67%; antigen presentation, Hippo and UFMylation do not co-cluster |
-
-**Reading.** Recurrent hits organize into known complexes far more than chance,
-so a module or complex is a better unit for linking studies than a single gene.
-Also: [t-SNE](genes_tsne_modules.png), [UMAP, another seed](genes_umap_modules_seed23.png).
-
-## 3. Development screens
-
-GO:BP enrichment of each development screen's hits, tested against **that
-screen's own tested genes** (so focused libraries are not mistaken for
-enrichment).
-
-![Development enrichment](development_term_heatmap.png)
-
-Developmental terms come up where the readout is developmental:
-
-- TUBB3 neuronal reporter (CRISPRa): glial cell differentiation / gliogenesis (q = 2 × 10⁻⁴) in one contrast, digestive system development (q = 5 × 10⁻⁴) in the other
-- Reporter silencing, establishment and maintenance: heterochromatin formation (q = 0.002 and 0.008)
-
-Screens with very few hits (5–13) give terms that are probably chance
-(e.g. sperm motility with 5 hits), so read the heatmap row by row.
-
-## Depends on the ontology layer
-
-The complex and pathway scoring in section 2 and all of section 3 read the
-`term` and `gene_term` tables, which come from the ontology layer on
-`kelly/ontology-layer-review` and are not on `main` yet. On a database built
-from `main` the script makes the screen maps and the gene maps, and skips those
-parts. The figures here were made from a database that has them.
+Also: [t-SNE](screens_tsne_by_area.png), [PCoA](screens_pcoa_by_area.png).
 
 ## What this suggests for the graph
 
-- Chaining through one readout gene has little to work with, because screens
-  rarely share signal.
-- Complexes and modules are where shared signal is, so a module node is a
-  better bridge between studies than a single gene.
-- Context should stay on each observation (the Contrast), not be assumed to
-  carry across studies.
+Similar studies barely cluster by their genome-wide profiles. Context should
+stay on each observation (the Contrast) rather than be assumed to carry from one
+study to another of the same area.
+
+Gene-level clustering and the development-screen enrichment, which were in an
+earlier version of this PR, are left out to be discussed separately.
