@@ -2,15 +2,15 @@
   "nodes": {
     "Contrast": 277,
     "Finding": 131108,
-    "Gene": 45104,
+    "Gene": 45072,
     "PaperClaim": 1219,
     "Phenotype": 333,
     "Publication": 129,
     "Series": 148
   },
   "edges": {
-    "about": 1218,
-    "calls_claimed_gene": 747,
+    "about": 1184,
+    "calls_claimed_gene": 755,
     "has_phenotype": 277,
     "has_readout": 80,
     "made_in": 1219,

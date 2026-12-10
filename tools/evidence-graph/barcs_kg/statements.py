@@ -37,7 +37,8 @@ Edges (all directed)
                                                curated_readout: the effect the sign means)
   Finding     -perturbs->        Gene         (element is the gene or its promoter)
   PaperClaim  -made_in->         Contrast
-  PaperClaim  -about->           Gene
+  PaperClaim  -about->           Gene         (the named element's gene, as for findings;
+                                               none for regions, controls and multi-target)
   Finding     -calls_claimed_gene-> PaperClaim (BARCS calls the gene the paper named; the
                                                sign is not compared, so this is not agreement)
 
@@ -171,6 +172,22 @@ def check_readout_targets(targets):
                              f"both get the id phenotype:readout:{sid}")
 
 
+def check_element_genes(con):
+    """Stop the build if an element is, or is the promoter of, more than one gene.
+
+    Findings and paper claims both take an element's single gene; with two, each
+    would pick one and they could disagree.
+    """
+    multi = con.execute("""
+        SELECT gse, element_id, GROUP_CONCAT(DISTINCT symbol) FROM element_gene
+        WHERE relation IN ('is', 'promoter_of') GROUP BY gse, element_id
+        HAVING COUNT(DISTINCT symbol) > 1 LIMIT 5""").fetchall()
+    if multi:
+        raise SystemExit("elements mapped to several genes (is/promoter_of); decide how findings "
+                         "and claims should treat them: "
+                         + "; ".join(f"{g} {e} -> {s}" for g, e, s in multi))
+
+
 def build(db, reports, curation, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -216,6 +233,7 @@ def build(db, reports, curation, out):
     if missing:
         raise SystemExit("readouts missing from curation/readout_target.tsv: " + "; ".join(missing))
     check_readout_targets(targets)
+    check_element_genes(con)
     measured = set()
     for cid, c in contrasts.items():
         if f"gse:{c['gse']}" not in nodes:   # a series has several contrasts, one publication
@@ -289,7 +307,7 @@ def build(db, reports, curation, out):
             not_genes[reason] += 1
             continue
         fid = f"finding:{cid}|{r['element']}"
-        if fid in nodes:   # an element mapped to two symbols keeps its first
+        if fid in nodes:   # not reached: check_element_genes allows one gene per element
             continue
         gid = gene(c["taxon"], sym)
         is_named = sym.upper() in named[cid]
@@ -328,9 +346,26 @@ def build(db, reports, curation, out):
         node(clid, "PaperClaim", label=f"paper names {sym}", status=r["status"],
              estimate=est, fdr=fdr, compare_id=r["compare_id"])
         edges.append((clid, "made_in", f"contrast:{cid}", {}))
-        if not not_gene:   # a claim about a control or multi-target element has no Gene
+        # A claim names the element as the paper wrote it: a gene symbol, a promoter
+        # element such as Xist_p1, or a region. Resolve it to its gene the way findings
+        # are; an element that maps to no gene (a region, a peak near a gene) gets no Gene.
+        mapped = con.execute(
+            "SELECT eg.symbol FROM element_gene eg WHERE eg.gse = ? AND eg.element_id = ? "
+            "AND eg.relation IN ('is', 'promoter_of')",
+            (c["gse"], sym)).fetchone()
+        is_element = con.execute("SELECT 1 FROM element WHERE gse = ? AND element_id = ?",
+                                 (c["gse"], sym)).fetchone()
+        if is_element and mapped is None:
+            not_gene = not_gene or "no_gene"
+        elif mapped is not None:
+            csym, reason = clean_symbol(mapped[0])
+            not_gene = not_gene or reason
+        if not not_gene:   # a claim about a control, multi-target or region element has no Gene
             edges.append((clid, "about", gene(c["taxon"], csym), {}))
+        # a promoter element's finding is keyed by the element, not by its gene
         fid = finding_by_gene.get((cid, csym.upper()))
+        if fid is None and f"finding:{cid}|{sym}" in nodes:
+            fid = f"finding:{cid}|{sym}"
         if r["status"] == "supported" and fid:
             edges.append((fid, "calls_claimed_gene", clid, {"direction_checked": 0}))
         stats = (f"estimate {_fmt(est, '+.2f')}, FDR {_fmt(fdr, '.2g')}"
