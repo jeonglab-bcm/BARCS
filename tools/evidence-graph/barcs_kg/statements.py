@@ -172,6 +172,22 @@ def check_readout_targets(targets):
                              f"both get the id phenotype:readout:{sid}")
 
 
+def check_element_genes(con):
+    """Stop the build if an element is, or is the promoter of, more than one gene.
+
+    Findings and paper claims both take an element's single gene; with two, each
+    would pick one and they could disagree.
+    """
+    multi = con.execute("""
+        SELECT gse, element_id, GROUP_CONCAT(DISTINCT symbol) FROM element_gene
+        WHERE relation IN ('is', 'promoter_of') GROUP BY gse, element_id
+        HAVING COUNT(DISTINCT symbol) > 1 LIMIT 5""").fetchall()
+    if multi:
+        raise SystemExit("elements mapped to several genes (is/promoter_of); decide how findings "
+                         "and claims should treat them: "
+                         + "; ".join(f"{g} {e} -> {s}" for g, e, s in multi))
+
+
 def build(db, reports, curation, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -217,6 +233,7 @@ def build(db, reports, curation, out):
     if missing:
         raise SystemExit("readouts missing from curation/readout_target.tsv: " + "; ".join(missing))
     check_readout_targets(targets)
+    check_element_genes(con)
     measured = set()
     for cid, c in contrasts.items():
         if f"gse:{c['gse']}" not in nodes:   # a series has several contrasts, one publication
@@ -290,7 +307,7 @@ def build(db, reports, curation, out):
             not_genes[reason] += 1
             continue
         fid = f"finding:{cid}|{r['element']}"
-        if fid in nodes:   # an element mapped to two symbols keeps its first
+        if fid in nodes:   # not reached: check_element_genes allows one gene per element
             continue
         gid = gene(c["taxon"], sym)
         is_named = sym.upper() in named[cid]
@@ -334,7 +351,7 @@ def build(db, reports, curation, out):
         # are; an element that maps to no gene (a region, a peak near a gene) gets no Gene.
         mapped = con.execute(
             "SELECT eg.symbol FROM element_gene eg WHERE eg.gse = ? AND eg.element_id = ? "
-            "AND eg.relation IN ('is', 'promoter_of') ORDER BY eg.symbol LIMIT 1",
+            "AND eg.relation IN ('is', 'promoter_of')",
             (c["gse"], sym)).fetchone()
         is_element = con.execute("SELECT 1 FROM element WHERE gse = ? AND element_id = ?",
                                  (c["gse"], sym)).fetchone()
