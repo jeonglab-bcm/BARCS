@@ -183,7 +183,7 @@ def load_evidence(con, gaf, alias_path, taxon, alt, ancestors, corpus):
             WHERE t.source LIKE 'GO:%' AND gt.string_id LIKE ?""", (taxon, f"{taxon}.%")):
         string_go[sid].add(t)
 
-    support = defaultdict(set)  # (sid, term) -> {(code, ref)}
+    support = defaultdict(set)  # (sid, term) -> {(code, refs of one annotation)}
     unmapped, used = set(), 0
     with gzip.open(gaf, "rt", encoding="utf-8") as fh:
         for line in fh:
@@ -198,24 +198,26 @@ def load_evidence(con, gaf, alias_path, taxon, alt, ancestors, corpus):
                 continue
             used += 1
             term = alt.get(f[4], f[4])
-            refs = f[5].split("|")
+            refs = tuple(f[5].split("|"))   # one annotation can cite several references
             for sid in sids:
                 have = string_go.get(sid)
                 if not have:
                     continue
                 for t in (term, *ancestors.get(term, ())):
                     if t in have:
-                        for r in refs:
-                            support[(sid, t)].add((f[6], r))
+                        support[(sid, t)].add((f[6], refs))
 
     rows = []
     for (sid, t), ev in support.items():
         classes = {EVIDENCE[c] for c, _ in ev}
         best = next(c for c in CLASS_ORDER if c in classes)
-        corpus_refs = sorted({r for _, r in ev if r in corpus})
-        independent = any(EVIDENCE[c] not in NOT_INDEPENDENT and r not in corpus for c, r in ev)
+        all_refs = {r for _, refs in ev for r in refs}
+        corpus_refs = sorted(all_refs & corpus)
+        # an annotation is independent only if none of its references is a corpus paper
+        independent = any(EVIDENCE[c] not in NOT_INDEPENDENT and not corpus.intersection(refs)
+                          for c, refs in ev)
         rows.append((sid, t, best, ",".join(sorted({c for c, _ in ev})),
-                     len({r for _, r in ev}), ",".join(corpus_refs), int(independent)))
+                     len(all_refs), ",".join(corpus_refs), int(independent)))
     con.executemany("INSERT INTO gene_term_evidence VALUES (?,?,?,?,?,?,?)", rows)
     n_pairs = sum(len(v) for v in string_go.values())
     return {"annotations_used": used, "unmapped_accessions": len(unmapped),
@@ -260,8 +262,9 @@ def run(db, folder, go_dir=None, reactome_dir=None):
     CREATE INDEX gt_term ON gene_term(term_id);
     """)
 
-    links, alt = [], {}
+    links, alt, go_loaded = [], {}, False
     if go_dir and (Path(go_dir) / "go-basic.obo").exists():
+        go_loaded = True
         go_links, alt = parse_obo(Path(go_dir) / "go-basic.obo")
         links += go_links
         con.execute("INSERT OR REPLACE INTO source VALUES ('go_release', ?)", (GO_RELEASE,))
@@ -279,6 +282,9 @@ def run(db, folder, go_dir=None, reactome_dir=None):
         """)
         print(f"hierarchy: {len(links)} parent links, {sum(map(len, ancestors.values()))} ancestor pairs")
 
+    # GO evidence needs the GO hierarchy: without it annotations would match only their
+    # direct term, and support and independence would be under-counted
+    if go_loaded:
         corpus = {f"PMID:{p}" for (p,) in con.execute("SELECT pmid FROM publication") if p}
         for taxon in taxa:
             gaf = Path(go_dir) / f"{GAF.get(taxon, '')}-uniprot.gaf.gz"
