@@ -258,3 +258,107 @@ test_that("counts feed straight into the model", {
   expect_identical(nrow(screen), nrow(quantified$counts))
   expect_true(any(screen$converged))
 })
+
+test_that("a library mixing guide lengths is indexed and counted whole", {
+  # Pooled oligo libraries (Bassik-style) mix spacer lengths. Before mixed
+  # length support every guide that was not the modal length was dropped, so
+  # most of such a library silently counted zero.
+  fasta <- tempfile(fileext = ".fasta")
+  fastq <- tempfile(fileext = ".fastq")
+  on.exit(unlink(c(fasta, fastq)), add = TRUE)
+
+  guides <- c(
+    g17 = "ACGTACGTACGTACGTA",
+    g18 = "TTGCATTGCATTGCATTG",
+    g19 = "CCAGTCCAGTCCAGTCCA",
+    g20 = "GGATCGGATCGGATCGGAT"
+  )
+  guides["g19"] <- "CCAGTCCAGTCCAGTCCAG"
+  guides["g20"] <- "GGATCGGATCGGATCGGATC"
+  writeLines(paste0(">", names(guides), "\n", guides), fasta)
+
+  # One read per guide, the guide embedded in constant vector sequence so the
+  # scanner has to find it rather than read it off a fixed offset.
+  reads <- paste0("CCTTGTTG", guides, "GTTTAAGAGCTAAGCTGG")
+  writeLines(
+    as.vector(rbind(
+      paste0("@read", seq_along(reads)), reads, "+",
+      vapply(nchar(reads), function(n) strrep("I", n), character(1L))
+    )),
+    fastq
+  )
+
+  quantified <- barcs_quant(
+    fasta, data.frame(sample_name = "S1", fastq_path = fastq)
+  )
+
+  expect_identical(nrow(quantified$counts), 4L)
+  expect_identical(quantified$library$guide_lengths, 17:20)
+  expect_identical(quantified$library$n_wrong_length, 0L)
+  # Every guide must be found exactly once, whatever its length.
+  expect_identical(
+    as.vector(quantified$counts[names(guides), 1]),
+    rep(1, length(guides))
+  )
+  expect_identical(unname(quantified$totals), 4)
+  expect_output(print(quantified), "guide lengths 17-20")
+})
+
+test_that("a single-length library is unchanged by mixed-length support", {
+  design <- data.frame(
+    sample_name = "Base1", fastq_path = toydata_path("Base1.fastq.gz")
+  )
+  quantified <- barcs_quant(toydata_path("small_sample.fasta"), design)
+
+  expect_identical(quantified$library$guide_length, 20L)
+  expect_identical(quantified$library$guide_lengths, 20L)
+  expect_identical(quantified$library$n_nested, 0L)
+  expect_output(print(quantified), "guide length 20")
+})
+
+test_that("a guide that is the suffix of a longer guide is reported", {
+  # The longer window is tried first, so the short guide is unreachable in any
+  # read carrying the long one. That has to be visible, not silent.
+  fasta <- tempfile(fileext = ".fasta")
+  fastq <- tempfile(fileext = ".fastq")
+  on.exit(unlink(c(fasta, fastq)), add = TRUE)
+
+  long_guide <- "GGATCGGATCGGATCGGAT"
+  short_guide <- substring(long_guide, 2L)  # suffix of the long guide
+  writeLines(
+    paste0(">long\n", long_guide, "\n>short\n", short_guide), fasta
+  )
+  read <- paste0("CCTTGTTG", long_guide, "GTTTAAGAGC")
+  writeLines(
+    c("@r1", read, "+", strrep("I", nchar(read))), fastq
+  )
+
+  quantified <- barcs_quant(
+    fasta, data.frame(sample_name = "S1", fastq_path = fastq)
+  )
+
+  expect_identical(quantified$library$n_nested, 1L)
+  expect_identical(unname(quantified$counts["long", 1]), 1)
+  expect_identical(unname(quantified$counts["short", 1]), 0)
+  expect_output(print(quantified), "suffix of a longer guide")
+})
+
+test_that("guides too long to encode are dropped, not the minority lengths", {
+  fasta <- tempfile(fileext = ".fasta")
+  fastq <- tempfile(fileext = ".fastq")
+  on.exit(unlink(c(fasta, fastq)), add = TRUE)
+
+  ok_guide <- "GGATCGGATCGGATCGGATC"
+  too_long <- strrep("AC", 17L)  # 34 bases, beyond the 31-base code
+  writeLines(paste0(">ok\n", ok_guide, "\n>toolong\n", too_long), fasta)
+  read <- paste0("CCTTGTTG", ok_guide, "GTTTAAGAGC")
+  writeLines(c("@r1", read, "+", strrep("I", nchar(read))), fastq)
+
+  quantified <- barcs_quant(
+    fasta, data.frame(sample_name = "S1", fastq_path = fastq)
+  )
+
+  expect_identical(nrow(quantified$counts), 1L)
+  expect_identical(quantified$library$n_wrong_length, 1L)
+  expect_identical(rownames(quantified$counts), "ok")
+})

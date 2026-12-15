@@ -4,23 +4,38 @@
 // Exact-match guide-barcode index for pooled CRISPR screen FASTQ files.
 //
 // Every guide in the library is encoded as a 2-bit-per-base integer and
-// stored in a hash table.  Each read is scanned with a rolling k-mer of the
-// library's guide length; the first window that hits the table wins.  Reads
-// that do not hit in the sequenced orientation are rescanned as their reverse
-// complement, and the two tallies are kept apart so that the caller can
-// decide which orientation the sample was sequenced in.
+// stored in a hash table.  Each read is scanned with a rolling register that
+// holds the last `max_length` bases; at every position the window ending
+// there is looked up at each guide length the library uses, longest first,
+// and the first hit wins.  Reads that do not hit in the sequenced orientation
+// are rescanned as their reverse complement, and the two tallies are kept
+// apart so that the caller can decide which orientation the sample was
+// sequenced in.
+//
+// Guides of different lengths are held in separate tables, one per length,
+// because the 2-bit encoding of an 18-mer and of a 20-mer occupy the same
+// integer space and would otherwise collide.  Libraries built from mixed
+// oligo pools (Bassik-style libraries mix 17- to 20-base spacers) are
+// therefore counted whole, rather than reduced to their most common length.
+//
+// Scanning longest-first matters when one guide is a suffix of another: a
+// read carrying the longer guide also carries the shorter one, ending at the
+// same position.  The longer, more specific match is the one credited, and
+// `n_nested` reports how many such guides the library contains so that the
+// ambiguity is visible rather than silent.
 //
 // This is a direct descendant of the AdaptiveHash index in CB2, with the
 // same base encoding, so a clean ACGT library hashes to exactly the integers
 // it always did.  What differs is spelled out at each site below: a
 // line-oriented FASTA parser, an explicit base table that refuses degenerate
-// characters instead of silently miscoding them, a single enforced guide
-// length, and reverse-complement counts that are actually returned.
+// characters instead of silently miscoding them, per-length guide tables, and
+// reverse-complement counts that are actually returned.
 
 #include <Rcpp.h>
 
 #include <algorithm>
 #include <fstream>
+#include <functional>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -116,16 +131,23 @@ inline void read_fasta(const std::string &path,
 
 // The encoded guide library, plus the counts of what had to be discarded.
 struct GuideLibrary {
-  int guide_length;
+  int guide_length;  // the longest guide kept; also the rolling register width
+  std::vector<int> lengths;  // distinct guide lengths, longest first
+  std::vector<std::unordered_map<long long, int> > position;  // per `lengths`
+  std::vector<long long> length_mask;                         // per `lengths`
   std::vector<std::string> name;
   std::vector<std::string> sequence;
-  std::unordered_map<long long, int> position;  // code -> row of `name`
   int n_duplicate;
   int n_wrong_length;
   int n_invalid;
+  int n_nested;
 
   GuideLibrary(const std::string &path, bool verbose)
-      : guide_length(0), n_duplicate(0), n_wrong_length(0), n_invalid(0) {
+      : guide_length(0),
+        n_duplicate(0),
+        n_wrong_length(0),
+        n_invalid(0),
+        n_nested(0) {
     std::vector<std::string> raw_name;
     std::vector<std::string> raw_sequence;
     read_fasta(path, &raw_name, &raw_sequence);
@@ -134,43 +156,50 @@ struct GuideLibrary {
                  path);
     }
 
-    // A single guide length has to hold for the whole library: the scanner
-    // uses one rolling window width, so a guide of any other length could
-    // never be matched and, worse, would be encoded on a different scale.
-    // The modal length wins and the stragglers are reported.
+    // Each distinct guide length gets its own table.  A length outside what
+    // the 2-bit code can hold is the only length that is dropped; mixed-length
+    // libraries are kept whole.
     std::unordered_map<int, int> length_tally;
     for (size_t i = 0; i < raw_sequence.size(); ++i) {
-      length_tally[static_cast<int>(raw_sequence[i].size())]++;
-    }
-    int best_count = 0;
-    for (std::unordered_map<int, int>::const_iterator it = length_tally.begin();
-         it != length_tally.end(); ++it) {
-      if (it->second > best_count ||
-          (it->second == best_count && it->first > guide_length)) {
-        best_count = it->second;
-        guide_length = it->first;
+      const int width = static_cast<int>(raw_sequence[i].size());
+      if (width >= 1 && width <= kMaxGuideLength) {
+        length_tally[width]++;
       }
     }
-    if (guide_length < 1 || guide_length > kMaxGuideLength) {
+    if (length_tally.empty()) {
       Rcpp::stop(
-          "The guide library has a guide length of %d; BARCS supports 1 to %d "
-          "bases.",
-          guide_length, kMaxGuideLength);
+          "No guide in '%s' is between 1 and %d bases long, which is the "
+          "range BARCS can encode.",
+          path, kMaxGuideLength);
     }
+    for (std::unordered_map<int, int>::const_iterator it = length_tally.begin();
+         it != length_tally.end(); ++it) {
+      lengths.push_back(it->first);
+    }
+    // Longest first, so that the most specific window is tried first.
+    std::sort(lengths.begin(), lengths.end(), std::greater<int>());
+    guide_length = lengths.front();
+
+    std::unordered_map<int, size_t> slot_of_length;
+    for (size_t s = 0; s < lengths.size(); ++s) {
+      slot_of_length[lengths[s]] = s;
+      length_mask.push_back((1LL << (2 * lengths[s])) - 1);
+    }
+    position.resize(lengths.size());
 
     // Sequences seen more than once cannot be assigned to a single guide, so
     // every copy is dropped rather than arbitrarily crediting the first.
+    // Different lengths are different strings, so one tally covers them all.
     std::unordered_map<std::string, int> sequence_tally;
     for (size_t i = 0; i < raw_sequence.size(); ++i) {
-      if (static_cast<int>(raw_sequence[i].size()) == guide_length) {
-        sequence_tally[raw_sequence[i]]++;
-      }
+      sequence_tally[raw_sequence[i]]++;
     }
 
     const signed char *codes = base_codes();
     for (size_t i = 0; i < raw_sequence.size(); ++i) {
       const std::string &sequence_i = raw_sequence[i];
-      if (static_cast<int>(sequence_i.size()) != guide_length) {
+      const int width = static_cast<int>(sequence_i.size());
+      if (width < 1 || width > kMaxGuideLength) {
         ++n_wrong_length;
         continue;
       }
@@ -193,7 +222,7 @@ struct GuideLibrary {
         ++n_invalid;
         continue;
       }
-      position[code] = static_cast<int>(name.size());
+      position[slot_of_length[width]][code] = static_cast<int>(name.size());
       name.push_back(raw_name[i]);
       sequence.push_back(sequence_i);
     }
@@ -204,21 +233,64 @@ struct GuideLibrary {
           "off-length, and %d non-ACGT sequences.",
           path, n_duplicate, n_wrong_length, n_invalid);
     }
+
+    // A guide that is the suffix of a longer guide can never be reached by a
+    // read that carries the longer one, because the longer window is tried
+    // first at that position.  Count them so the caller can see the overlap.
+    //
+    // Found by looking each long guide's own shorter suffixes up in the
+    // shorter tables, which costs one hash lookup per guide per length rather
+    // than comparing every guide with every other.
+    if (lengths.size() > 1) {
+      std::vector<bool> shadowed(name.size(), false);
+      const signed char *suffix_codes = base_codes();
+      for (size_t i = 0; i < sequence.size(); ++i) {
+        const int width = static_cast<int>(sequence[i].size());
+        long long code = 0;
+        for (size_t j = 0; j < sequence[i].size(); ++j) {
+          code = code * 4 +
+                 suffix_codes[static_cast<unsigned char>(sequence[i][j])];
+        }
+        for (size_t s = 0; s < lengths.size(); ++s) {
+          if (lengths[s] >= width) {
+            continue;  // only strictly shorter guides can be shadowed
+          }
+          std::unordered_map<long long, int>::const_iterator hit =
+              position[s].find(code & length_mask[s]);
+          if (hit != position[s].end()) {
+            shadowed[hit->second] = true;
+          }
+        }
+      }
+      for (size_t i = 0; i < shadowed.size(); ++i) {
+        if (shadowed[i]) {
+          ++n_nested;
+        }
+      }
+    }
+
     if (verbose) {
-      Rcpp::Rcerr << "Guide length: " << guide_length << "\n"
-                  << "Usable guides: " << name.size() << "\n";
+      Rcpp::Rcerr << "Guide lengths: ";
+      for (size_t s = lengths.size(); s-- > 0;) {
+        Rcpp::Rcerr << lengths[s] << (s > 0 ? ", " : "");
+      }
+      Rcpp::Rcerr << "\nUsable guides: " << name.size() << "\n";
       if (n_duplicate > 0) {
         Rcpp::Rcerr << "Dropped " << n_duplicate
                     << " guides with repeated sequences.\n";
       }
       if (n_wrong_length > 0) {
-        Rcpp::Rcerr << "Dropped " << n_wrong_length
-                    << " guides that are not " << guide_length
-                    << " bases long.\n";
+        Rcpp::Rcerr << "Dropped " << n_wrong_length << " guides longer than "
+                    << kMaxGuideLength << " bases or empty.\n";
       }
       if (n_invalid > 0) {
         Rcpp::Rcerr << "Dropped " << n_invalid
                     << " guides containing non-ACGT characters.\n";
+      }
+      if (n_nested > 0) {
+        Rcpp::Rcerr << n_nested
+                    << " guides are a suffix of a longer guide; the longer "
+                       "match is credited.\n";
       }
     }
   }
@@ -243,11 +315,16 @@ struct ReadCounter {
         reverse_hits(0),
         mask((1LL << (2 * library_in.guide_length)) - 1) {}
 
-  // Slide a k-mer along `read`, in the given orientation, and credit the
+  // Slide a window along `read`, in the given orientation, and credit the
   // first guide it matches.  Returns true when the read was assigned.
+  //
+  // `code` holds the last `library.guide_length` bases, so the window of any
+  // shorter guide length is just its low bits.  At each position the lengths
+  // are tried longest first, which settles the one case where two library
+  // guides can match at once: a short guide that is the suffix of a long one.
   bool scan_orientation(const std::string &read, bool reverse_complement) {
     const signed char *codes = base_codes();
-    const int width = library.guide_length;
+    const size_t n_lengths = library.lengths.size();
     const size_t n = read.size();
     long long code = 0;
     int filled = 0;
@@ -263,13 +340,17 @@ struct ReadCounter {
         base = static_cast<signed char>(complement_code(base));
       }
       code = ((code * 4) + base) & mask;
-      if (filled < width) {
+      if (filled < library.guide_length) {
         ++filled;
       }
-      if (filled == width) {
+      for (size_t s = 0; s < n_lengths; ++s) {
+        if (filled < library.lengths[s]) {
+          continue;  // not enough bases read yet for this width
+        }
+        const std::unordered_map<long long, int> &table = library.position[s];
         std::unordered_map<long long, int>::const_iterator hit =
-            library.position.find(code);
-        if (hit != library.position.end()) {
+            table.find(code & library.length_mask[s]);
+        if (hit != table.end()) {
           if (reverse_complement) {
             reverse[hit->second] += 1.0;
             ++reverse_hits;
