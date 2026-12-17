@@ -16,8 +16,9 @@
 //'
 //' @return A list with the guide names and sequences, the guide-by-sample
 //'   count matrix, per-sample read and mapped-read totals, a per-sample
-//'   reverse-complement flag, the detected guide length, and the number of
-//'   library entries dropped as repeated, off-length, or non-ACGT.
+//'   reverse-complement flag, the guide lengths present in the library, and
+//'   the number of library entries dropped as repeated, off-length, or
+//'   non-ACGT, plus how many are a suffix of a longer guide.
 //'
 //' @keywords internal
 // [[Rcpp::export]]
@@ -53,7 +54,9 @@ Rcpp::List barcs_quant_cpp(const std::string &library_path,
       Rcpp::_["mapped"] = mapped,
       Rcpp::_["reverse_complement"] = reverse_complement,
       Rcpp::_["guide_length"] = library.guide_length,
+      Rcpp::_["guide_lengths"] = library.lengths,
       Rcpp::_["n_duplicate"] = library.n_duplicate,
       Rcpp::_["n_wrong_length"] = library.n_wrong_length,
-      Rcpp::_["n_invalid"] = library.n_invalid);
+      Rcpp::_["n_invalid"] = library.n_invalid,
+      Rcpp::_["n_nested"] = library.n_nested);
 }

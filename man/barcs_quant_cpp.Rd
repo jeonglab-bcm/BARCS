@@ -17,8 +17,9 @@ input must be expanded by the caller first.}
 \value{
 A list with the guide names and sequences, the guide-by-sample
 count matrix, per-sample read and mapped-read totals, a per-sample
-reverse-complement flag, the detected guide length, and the number of
-library entries dropped as repeated, off-length, or non-ACGT.
+reverse-complement flag, the guide lengths present in the library, and
+the number of library entries dropped as repeated, off-length, or
+non-ACGT, plus how many are a suffix of a longer guide.
 }
 \description{
 Compiled entry point behind \code{\link[=barcs_quant]{barcs_quant()}}. It builds the guide index

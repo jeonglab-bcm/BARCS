@@ -44,8 +44,9 @@ bb_wls_solve_cpp <- function(x, weight, response, covariance = FALSE) {
 #'
 #' @return A list with the guide names and sequences, the guide-by-sample
 #'   count matrix, per-sample read and mapped-read totals, a per-sample
-#'   reverse-complement flag, the detected guide length, and the number of
-#'   library entries dropped as repeated, off-length, or non-ACGT.
+#'   reverse-complement flag, the guide lengths present in the library, and
+#'   the number of library entries dropped as repeated, off-length, or
+#'   non-ACGT, plus how many are a suffix of a longer guide.
 #'
 #' @keywords internal
 barcs_quant_cpp <- function(library_path, fastq_path, verbose = FALSE) {

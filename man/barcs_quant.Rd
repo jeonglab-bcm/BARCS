@@ -51,20 +51,35 @@ guide-by-sample count matrix that \code{\link[=bb_screen]{bb_screen()}} consumes
 library totals that form the beta-binomial denominator.
 }
 \details{
-Matching is exact. Each read is scanned with a rolling window of the
-library's guide length and credited to the first guide it matches, so no
-fixed adapter or constant-region offset has to be supplied. Reads that
-match nothing in the sequenced orientation are rescanned as their reverse
-complement, and the orientation with more matches decides the sample's
-reported counts.
+Matching is exact. Each read is scanned with a rolling window and credited
+to the first guide it matches, so no fixed adapter or constant-region
+offset has to be supplied. Reads that match nothing in the sequenced
+orientation are rescanned as their reverse complement, and the orientation
+with more matches decides the sample's reported counts.
+
+A library may mix guide lengths, as pooled oligo libraries often do. Each
+length present is indexed separately and tried at every position, longest
+first. \code{library$guide_lengths} reports the lengths found.
 
 Guides whose sequence appears more than once in the FASTA are dropped
 entirely, because a read matching them cannot be attributed to one guide.
-Guides that are not the library's modal length, or that contain characters
-other than A, C, G, and T, are dropped as well. All three counts are
-returned so that a surprising library can be recognised rather than
-silently tolerated.
+Guides containing characters other than A, C, G, and T are dropped as
+well, as are guides longer than 31 bases, which is the most the two-bit
+encoding can hold. All counts are returned so that a surprising library can
+be recognised rather than silently tolerated.
 }
+\section{Guides that overlap each other}{
+
+Only one guide is credited per read: the match whose window ends earliest,
+and at a given end the longest match. Two library guides can both occur in
+one read when a library tiles the same site at single-base offsets, or when
+a short guide is the suffix of a longer one. \code{library$n_nested} counts the
+second case. In both, the guide credited may not be the guide the read was
+amplified from, although the two are usually guides of the same gene, so
+gene-level summaries are unaffected. Compare guide-level counts against a
+flanking-sequence extraction if a library is known to tile densely.
+}
+
 \section{Totals versus reads}{
 
 The returned \code{totals} are mapped guide reads per sample, which is the

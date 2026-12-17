@@ -1,3 +1,38 @@
+# BARCS 0.2.4
+
+## New features
+
+* `barcs_quant()` now counts libraries whose guides are not all the same
+  length. Each length present is indexed separately and tried at every
+  position in the read, longest first, and `library$guide_lengths` reports
+  the lengths found.
+
+  Previously a single length was enforced: the modal length won and every
+  other guide was dropped before scanning, so it counted zero in every
+  sample. The drop was reported as `n_wrong_length`, but a library that mixes
+  lengths on purpose looked like a library with a large defect. Pooled oligo
+  libraries commonly mix lengths; on a library with 17- to 20-base spacers,
+  more than half of the guides were dropped, and the rest carried counts for
+  the whole screen.
+
+  `n_wrong_length` now counts only guides that cannot be encoded at all:
+  empty, or longer than the 31 bases the two-bit code holds.
+
+* `barcs_quant()` reports `library$n_nested`, the number of guides that are
+  the suffix of a longer guide. Reads carrying the longer guide are credited
+  to it, because the longest window at a position is tried first, so the
+  shorter guide is unreachable in those reads. The count makes that visible
+  rather than silent.
+
+## Documentation
+
+* `?barcs_quant` gains a section on guides that overlap each other, covering
+  both the suffix case above and libraries that tile one site at single-base
+  offsets. In both, one read can contain two library guides, and the earliest
+  window wins. The guides involved are usually guides of the same gene, so
+  gene-level summaries are unaffected, but guide-level counts can move
+  between them.
+
 # BARCS 0.2.3
 
 ## Bug fixes
