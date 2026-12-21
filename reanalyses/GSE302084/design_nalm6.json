@@ -1,0 +1,70 @@
+{
+  "gse": "GSE302084",
+  "pmid": "43040071",
+  "counts_file": "suppl/GSE302084_Nalm6_CRISPRko.Broadgpp.count.txt.gz",
+  "guide_column": "sgRNA",
+  "gene_column": "Gene",
+  "control_gene_pattern": "^NTC$",
+  "min_total_count": 30,
+  "samples": [
+    {
+      "column": "Cell-1-P4",
+      "gsm": "GSM9095695",
+      "condition": "EGFP_low",
+      "replicate": "1"
+    },
+    {
+      "column": "Cell-2-P4",
+      "gsm": "GSM9095699",
+      "condition": "EGFP_low",
+      "replicate": "2"
+    },
+    {
+      "column": "Cell-3-P4",
+      "gsm": "GSM9095703",
+      "condition": "EGFP_low",
+      "replicate": "3"
+    },
+    {
+      "column": "Cell-1-P7",
+      "gsm": "GSM9095698",
+      "condition": "EGFP_high",
+      "replicate": "1"
+    },
+    {
+      "column": "Cell-2-P7",
+      "gsm": "GSM9095702",
+      "condition": "EGFP_high",
+      "replicate": "2"
+    },
+    {
+      "column": "Cell-3-P7",
+      "gsm": "GSM9095706",
+      "condition": "EGFP_high",
+      "replicate": "3"
+    }
+  ],
+  "factor_levels": {
+    "condition": [
+      "EGFP_high",
+      "EGFP_low"
+    ]
+  },
+  "analyses": [
+    {
+      "name": "nalm6_EGFPlow_vs_EGFPhigh",
+      "columns": [
+        "Cell-1-P4",
+        "Cell-2-P4",
+        "Cell-3-P4",
+        "Cell-1-P7",
+        "Cell-2-P7",
+        "Cell-3-P7"
+      ],
+      "formula": "~ replicate + condition",
+      "term": "conditionEGFP_low"
+    }
+  ],
+  "counts_md5": "ed75f62d4c64cf010fc4b8438dc675ec",
+  "rationale": "Lineage-control counter-screen: the same genome-wide knockout library and EGFP-AAV.APR31 sort run in NALM-6, a CD7-negative human B lymphocyte line, which the series design calls the control for distinguishing T cell-specific factors. Same bins, pairing and controls as the Jurkat design (P4 EGFP_low vs P7 EGFP_high, paired by sorting experiment, 1,000 non-targeting guides as gene NTC). The paper's headline claim that CD7 is a lineage-specific entry factor rests on CD7 scoring in Jurkat but not here, while the canonical receptor KIAA0319L (AAVR) scores in both."
+}

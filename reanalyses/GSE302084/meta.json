@@ -1,0 +1,19 @@
+{
+  "gse": "GSE302084",
+  "pmid": "43040071",
+  "doi": "10.1038/s41587-026-03344-5",
+  "title": "A CD7-targeted AAV variant enables efficient T and NK cell engineering in vivo",
+  "journal": "Nature Biotechnology",
+  "published": "2026",
+  "model": "Jurkat (T) and NALM-6 (B) lymphoid lines, Broad GPP genome-wide knockout library, EGFP-AAV.APR31 transduction sort",
+  "contrast": "EGFP-low vs EGFP-high bin, Jurkat, paired by sorting experiment (3 vs 3); NALM-6 lineage control also analyzed",
+  "paper_method": "MAGeCK test, paired, non-targeting controls (FDR < 0.05 and median |log2FC| > 0.5)",
+  "paper_calls": "96 enriched genes in Jurkat (245 in both directions)",
+  "barcs_calls": "29 genes at FDR 0.10 in Jurkat (73 in NALM-6)",
+  "named_hits": "2/2 recovered: CD7 #1 in Jurkat (FDR 2e-04) and rank 10,435 of 19,114 in NALM-6 (FDR 1.00); KIAA0319L #8 in Jurkat and #5 in NALM-6. Taken from the title, abstract and validation experiments per GLOSSARY.md; the 15 further genes of the Fig. 4c,d sentence are corroborating mentions, not named hits",
+  "verdict": "BARCS reproduces the paper's differential result exactly, CD7 topping the Jurkat screen while being inert in CD7-negative NALM-6 and the canonical receptor KIAA0319L scoring in both, but calls 29 genes at FDR 0.10 against the paper's 96 enriched.",
+  "agreement": "agree",
+  "analyzed": "2026-12-21",
+  "published_date": "2026-11-16",
+  "published_issue": "2026 Nov 16"
+}

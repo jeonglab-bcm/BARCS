@@ -1,0 +1,11 @@
+{
+  "barcs_genes": "results/EGFPlow_vs_EGFPhigh/genes.csv",
+  "direction": "enriched",
+  "named_hits": ["CD7", "KIAA0319L"],
+  "published": {
+    "file": "paper/jurkat_gene_summary.tsv",
+    "gene_column": "id", "score_column": "pos|score", "score_better": "lower",
+    "effect_column": "pos|lfc"
+  },
+  "top_n": [25, 50, 100, 200]
+}
