@@ -6,6 +6,7 @@ BARCS genes: `results/nalm6_EGFPlow_vs_EGFPhigh/genes.csv` (19114 genes, directi
 
 | Gene | BARCS rank | of | Effect | p | FDR |
 |---|---|---|---|---|---|
+| CD7 | 10424 | 19114 | -0.156 | 0.91 | 1 |
 | KIAA0319L | 5 | 19114 | 2.510 | 7.4e-08 | 0.00024 |
 
 ## Agreement with the published table

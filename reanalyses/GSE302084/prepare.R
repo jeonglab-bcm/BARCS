@@ -12,11 +12,29 @@
 workdir <- commandArgs(trailingOnly = TRUE)[[1]]
 dir.create(file.path(workdir, "paper"), showWarnings = FALSE)
 
+# The workbook is about 10 MB, more than R's default 60 s timeout reliably
+# allows. A cut-short download must not be left behind, or the file.exists
+# guard below would cache the truncated file and read_excel would fail on the
+# next run with an unrelated error, so each failed attempt removes it.
+options(timeout = 600)
+fetch <- function(url, dest, tries = 5) {
+  for (i in seq_len(tries)) {
+    ok <- tryCatch({
+      utils::download.file(url, dest, mode = "wb", quiet = TRUE)
+      TRUE
+    }, error = function(e) FALSE, warning = function(w) FALSE)
+    if (ok && file.exists(dest) && file.size(dest) > 0) return(invisible(dest))
+    unlink(dest)
+    Sys.sleep(10 * i)
+  }
+  stop("download failed: ", url)
+}
+
 url <- paste0("https://static-content.springer.com/esm/",
               "art%3A10.1038%2Fs41587-026-03344-5/MediaObjects/",
               "41587_2026_3344_MOESM4_ESM.xlsx")
 xl <- file.path(workdir, "paper", "41587_2026_3344_MOESM4_ESM.xlsx")
-if (!file.exists(xl)) utils::download.file(url, xl, mode = "wb", quiet = TRUE)
+if (!file.exists(xl)) fetch(url, xl)
 
 sheets <- c(jurkat_gene_summary = "Table S2", nalm6_gene_summary = "Table S3")
 for (out in names(sheets)) {
