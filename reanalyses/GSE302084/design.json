@@ -1,0 +1,70 @@
+{
+  "gse": "GSE302084",
+  "pmid": "43040071",
+  "counts_file": "suppl/GSE302084_Jukart_CRISPRko.Broadgpp.count.txt.gz",
+  "guide_column": "sgRNA",
+  "gene_column": "Gene",
+  "control_gene_pattern": "^NTC$",
+  "min_total_count": 30,
+  "samples": [
+    {
+      "column": "Cell-1-P4",
+      "gsm": "GSM9095680",
+      "condition": "EGFP_low",
+      "replicate": "1"
+    },
+    {
+      "column": "Cell-2-P4",
+      "gsm": "GSM9095684",
+      "condition": "EGFP_low",
+      "replicate": "2"
+    },
+    {
+      "column": "Cell-3-P4",
+      "gsm": "GSM9095688",
+      "condition": "EGFP_low",
+      "replicate": "3"
+    },
+    {
+      "column": "Cell-1-P7",
+      "gsm": "GSM9095683",
+      "condition": "EGFP_high",
+      "replicate": "1"
+    },
+    {
+      "column": "Cell-2-P7",
+      "gsm": "GSM9095687",
+      "condition": "EGFP_high",
+      "replicate": "2"
+    },
+    {
+      "column": "Cell-3-P7",
+      "gsm": "GSM9095691",
+      "condition": "EGFP_high",
+      "replicate": "3"
+    }
+  ],
+  "factor_levels": {
+    "condition": [
+      "EGFP_high",
+      "EGFP_low"
+    ]
+  },
+  "analyses": [
+    {
+      "name": "EGFPlow_vs_EGFPhigh",
+      "columns": [
+        "Cell-1-P4",
+        "Cell-2-P4",
+        "Cell-3-P4",
+        "Cell-1-P7",
+        "Cell-2-P7",
+        "Cell-3-P7"
+      ],
+      "formula": "~ replicate + condition",
+      "term": "conditionEGFP_low"
+    }
+  ],
+  "rationale": "The paper's main comparison is the Jurkat (T lymphocyte) genome-wide knockout screen: cells transduced with EGFP-AAV.APR31 were sorted into four EGFP bins and the extreme bins compared. Knocking out a gene required for AAV.APR31 entry leaves cells untransduced, so its guides are enriched in the EGFP-low bin; hits are therefore read as enriched. Columns map one-to-one to GSM titles after the 'Jurkat-' prefix (sorting field in the GSM characteristics: P4 EGFP_low, P5 mid-low, P6 mid-high, P7 EGFP_high). Only the extreme bins P4 and P7 enter the contrast, matching the paper's MAGeCK test of the EGFP-low against the EGFP-high bin; the mid bins and the unsorted baselines are left out. Cell-1/2/3 are the same sorting experiment across both bins, so the replicate is paired, as in the paper's MAGeCK '--paired'. Controls are the 1,000 non-targeting guides carried as gene NTC.",
+  "counts_md5": "940a62e961bfc784d9112dc1d2606693"
+}
